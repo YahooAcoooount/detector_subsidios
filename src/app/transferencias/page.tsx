@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { OfficialSourceLink } from "../../components/official-source-link";
+import { icrWindowText } from "../../services/icr-window";
 import { SectionPage } from "../../components/section-page";
 
 export const metadata = { title: "Transferencias y otros apoyos" };
@@ -217,7 +218,7 @@ const programs = [
     topic: "alimentacion",
     entity: "FINAGRO",
     audience: "Productores agropecuarios que financian una inversión elegible con un crédito registrado por su intermediario financiero.",
-    access: "La Circular Externa 140 de 2026 abrió la Bolsa 1 ICR Nacional para siete destinos: bodegas; tractores nuevos; implementos y equipos agrícolas nuevos; equipos nuevos para producción pecuaria; equipos nuevos para acuicultura y pesca; construcción de infraestructura agrícola; y maquinaria y equipos. Aplica a créditos registrados en AGROS o por archivo masivo y redescontados en FINAGRO desde el 9 de diciembre. Las inscripciones se reciben en orden de llegada hasta agotar recursos o hasta el 30 de diciembre de 2026, lo que ocurra primero; FINAGRO puede trasladar recursos para priorizar la bolsa ICR Fenómeno de El Niño. Pregunta a tu intermediario financiero si tu inversión y crédito califican. La disponibilidad actual de recursos no está confirmada; si se otorga, el incentivo se abona al saldo del crédito.",
+    access: "La Circular Externa 140 de 2026 abrió la Bolsa 1 ICR Nacional para siete destinos: bodegas; tractores nuevos; implementos y equipos agrícolas nuevos; equipos nuevos para producción pecuaria; equipos nuevos para acuicultura y pesca; construcción de infraestructura agrícola; y maquinaria y equipos. Aplica a créditos registrados en AGROS o por archivo masivo y redescontados en FINAGRO desde el 9 de diciembre. {ventana} Pregunta a tu intermediario financiero si tu inversión y crédito califican. La disponibilidad actual de recursos no está confirmada; si se otorga, el incentivo se abona al saldo del crédito.",
     url: "https://www.finagro.com.co/atencion-servicios-ciudadania/tramites-opa-consulta-informacion/incentivos/incentivo-capitalizacion-rural",
     availabilityUrl: "https://www.finagro.com.co/estadisticas/ejecucion-icr",
     circularUrl: "https://www.finagro.com.co/sites/default/files/2026-12/Circular%20Externa%20No.%20140%20de%202026.pdf",
@@ -244,6 +245,14 @@ const programRecords = programs.map((program) => ({
   territory: localTerritories[program.url] ?? "por_confirmar",
 }));
 
+function programsAt(now: Date) {
+  const window = icrWindowText(now);
+  return programRecords.map((program) => ({
+    ...program,
+    access: program.access.replace("{ventana}", window),
+  }));
+}
+
 function oneValue(value: string | string[] | undefined) {
   return typeof value === "string" ? value : "";
 }
@@ -265,7 +274,7 @@ export default async function Page({ searchParams }: {
   const selectedTerritory = oneValue(params.territorio);
   const topic = isTopic(selectedTopic) ? selectedTopic : "";
   const territory = isTerritory(selectedTerritory) ? selectedTerritory : "";
-  const filteredPrograms = programRecords.filter((program) => {
+  const filteredPrograms = programsAt(new Date()).filter((program) => {
     const matchesText = !query || [
       program.name,
       program.audience,

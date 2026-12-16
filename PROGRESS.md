@@ -1,5 +1,11 @@
 # Progreso
 
+## 17 de diciembre de 2026 · Vencimiento del texto ICR (local, sin commit)
+
+- Nuevo `src/services/icr-window.ts`: pasado el 30 de diciembre de 2026 (hora de Colombia, corte `2026-12-31T00:00-05:00`), `/transferencias` deja de mostrar la frase de recepción vigente de la Circular 140 y dice que la fecha pasó y que se consulte al intermediario/FINAGRO por nuevas circulares. No confirma saldo, bolsas ni ventanas posteriores. El texto de la tarjeta usa el marcador `{ventana}` resuelto con `new Date()` al renderizar.
+- Pruebas nuevas en `tests/unit/icr-window.test.ts`. **No ejecutadas con Vitest**: `node_modules` sigue ausente (`npm ci` debe correrlo el usuario; TLS no se tocó). Solo se verificó con Node la lógica del corte (`true`/`false` en los bordes). Lint, typecheck, build y E2E pendientes para otra sesión; las pruebas existentes de `transferencias-page` deberían seguir pasando antes de la fecha, por confirmar.
+- Sin push, PR, despliegue ni commit: queda en el árbol de `main` para que el usuario lo confirme tras `npm ci && npm test && npm run lint && npm run typecheck && npm run build`.
+
 ## 16 de diciembre de 2026 · Señales de revisión del inventario rural
 
 - El inventario local de ANT y FINAGRO muestra señales textuales separadas (posible apoyo, apertura, cierre, modificación) y combina enlaces repetidos. Solo priorizan la lectura humana: no confirman vigencia, apertura, cierre, elegibilidad ni disponibilidad, y no alteran catálogo ni base de datos.
