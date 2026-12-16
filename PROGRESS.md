@@ -1,5 +1,12 @@
 # Progreso
 
+## 16 de diciembre de 2026 · Señales de revisión del inventario rural
+
+- El inventario local de ANT y FINAGRO muestra señales textuales separadas (posible apoyo, apertura, cierre, modificación) y combina enlaces repetidos. Solo priorizan la lectura humana: no confirman vigencia, apertura, cierre, elegibilidad ni disponibilidad, y no alteran catálogo ni base de datos.
+- Pruebas unitarias nuevas para esas señales y los duplicados en `tests/unit/rural-support-inventory.test.ts`. **No ejecutadas**: `node_modules` no existe (Vitest, ESLint, Next y Playwright ausentes) y `npm ci --offline` fue denegado antes; no se reintentó. Pasaron solo `node --experimental-strip-types --check` sobre servicio, CLI y test, y `git diff --check`. Lint, typecheck, build y E2E siguen pendientes para otra sesión con dependencias.
+- Estado: código, README y PLAN están en el commit local `e27cd81` de `main` (HEAD al iniciar esta entrada); esta entrada de PROGRESS queda sin commit. Sin push, PR, despliegue ni lecturas/escrituras remotas. No es producción verificada.
+- Siguientes pasos: (1) con dependencias disponibles, ejecutar `npm run test`, `npm run lint`, `npm run typecheck`, `npm run build` y E2E; (2) revisar manualmente avisos/circulares rurales y registrar aperturas, cierres, modificaciones y duplicados con evidencia por edición; (3) confirmar el saldo ICR por vía oficial autorizada y revisar la orientación tras el 30 de diciembre; (4) verificar en producción autorizada las doce fichas ICETEX/Campo Milagro.
+
 ## 16 de diciembre de 2026 · Revisión del ICR con Circular Externa 140
 
 - Los resultados de búsqueda del sitio oficial de FINAGRO muestran que la Circular Externa 140, notificada el 7 de diciembre, abrió la Bolsa 1 ICR Nacional. Aplica a operaciones registradas en AGROS o por archivo masivo y redescontadas en FINAGRO desde el 9 de diciembre. Las inscripciones se reciben en orden de llegada hasta agotar los recursos asignados o el 30 de diciembre de 2026, lo que ocurra primero; la circular da prioridad a la bolsa del Fenómeno de El Niño y permite trasladar recursos desde la bolsa nacional.
