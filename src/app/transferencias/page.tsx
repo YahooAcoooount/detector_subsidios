@@ -217,9 +217,11 @@ const programs = [
     topic: "alimentacion",
     entity: "FINAGRO",
     audience: "Productores agropecuarios que financian una inversión elegible con un crédito registrado por su intermediario financiero.",
-    access: "Pregunta en tu entidad financiera si tu inversión y tu crédito pueden acceder al ICR y si hay recursos disponibles. Si FINAGRO otorga el incentivo, se abona al saldo del crédito. La disponibilidad de la bolsa nacional está por confirmar.",
+    access: "La Circular Externa 140 de 2026 abrió la Bolsa 1 ICR Nacional para siete destinos: bodegas; tractores nuevos; implementos y equipos agrícolas nuevos; equipos nuevos para producción pecuaria; equipos nuevos para acuicultura y pesca; construcción de infraestructura agrícola; y maquinaria y equipos. Aplica a créditos registrados en AGROS o por archivo masivo y redescontados en FINAGRO desde el 9 de diciembre. Las inscripciones se reciben en orden de llegada hasta agotar recursos o hasta el 30 de diciembre de 2026, lo que ocurra primero; FINAGRO puede trasladar recursos para priorizar la bolsa ICR Fenómeno de El Niño. Pregunta a tu intermediario financiero si tu inversión y crédito califican. La disponibilidad actual de recursos no está confirmada; si se otorga, el incentivo se abona al saldo del crédito.",
     url: "https://www.finagro.com.co/atencion-servicios-ciudadania/tramites-opa-consulta-informacion/incentivos/incentivo-capitalizacion-rural",
     availabilityUrl: "https://www.finagro.com.co/estadisticas/ejecucion-icr",
+    circularUrl: "https://www.finagro.com.co/sites/default/files/2026-12/Circular%20Externa%20No.%20140%20de%202026.pdf",
+    destinationsUrl: "https://www.finagro.com.co/sites/default/files/2026-12/Titulo%20Tercero%20Cap%202%20ICR_1.pdf",
   },
 ] as const;
 
@@ -333,6 +335,16 @@ export default async function Page({ searchParams }: {
                 {"availabilityUrl" in program && (
                   <OfficialSourceLink href={program.availabilityUrl} className="mt-2 font-semibold text-[var(--green)] underline">
                     Consultar disponibilidad de recursos del ICR
+                  </OfficialSourceLink>
+                )}
+                {"circularUrl" in program && (
+                  <OfficialSourceLink href={program.circularUrl} className="mt-2 font-semibold text-[var(--green)] underline">
+                    Consultar Circular Externa 140 de 2026
+                  </OfficialSourceLink>
+                )}
+                {"destinationsUrl" in program && (
+                  <OfficialSourceLink href={program.destinationsUrl} className="mt-2 font-semibold text-[var(--green)] underline">
+                    Consultar destinos de crédito admitidos para el ICR
                   </OfficialSourceLink>
                 )}
               </li>

@@ -9,6 +9,10 @@ it("presenta la guía como orientación separada de las inscripciones con fechas
   expect(html).toContain("estado de inscripción no registrado");
   expect(html).toContain("Renta Ciudadana");
   expect(html).toContain("Compensación del IVA");
+  expect(html).toContain("La disponibilidad actual de recursos no está confirmada");
+  expect(html).toContain('href="https://www.finagro.com.co/sites/default/files/2026-12/Circular%20Externa%20No.%20140%20de%202026.pdf"');
+  expect(html).toContain('href="https://www.finagro.com.co/sites/default/files/2026-12/Titulo%20Tercero%20Cap%202%20ICR_1.pdf"');
+  expect(html).toContain("hasta el 30 de diciembre de 2026, lo que ocurra primero");
   expect(html).toContain("Ver convocatorias con fechas verificadas");
   expect(html).not.toContain("Inscripciones abiertas");
 });
