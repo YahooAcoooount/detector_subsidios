@@ -6,7 +6,7 @@ El chequeo de producción encontró 15 ediciones enlazadas en la primera página
 
 ## 1. Ampliar lo que ya se puede encontrar
 
-- Mostrar en la búsqueda principal las fichas verificadas de la guía en un bloque de programas y apoyos continuos, con los filtros de tema, tipo y territorio que apliquen. Conservar el contador de convocatorias y el calendario para ediciones con fechas.
+- Incremento local del 16 de diciembre: `/beneficios` enlaza a la guía filtrable `/transferencias`, con búsqueda y filtros de tema y territorio. La guía sigue separada de los conteos de ediciones y del calendario; no se integra aún en los resultados de la búsqueda principal. Solo marca territorios locales identificados y deja la cobertura restante sin especificar. Antes de integrar apoyos en el catálogo, confirmar datos estructurados y evidencia por programa.
 - Etiquetar por separado transferencias, subsidios de vivienda, becas, créditos condonables, cofinanciación y servicios. Dar prioridad a los apoyos con monto o cobertura verificables y un canal oficial que explique cómo acceder.
 - Meta del primer lote: revisar 12 candidatos y publicar de 6 a 10 fichas nuevas si cumplen los criterios. Medir también cuántas aparecen con una búsqueda por municipio y cuántas tienen monto o cobertura y canal verificables.
 

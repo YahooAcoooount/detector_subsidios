@@ -4,10 +4,10 @@ Proyecto de catálogo público y asistente de compatibilidad para oportunidades 
 
 ## Cómo retomar
 
-1. Revisa `git status -sb` y `git remote -v`. Actualiza la referencia de `origin/main` y parte de esa base para el siguiente PR.
-2. Lee [la cola activa de PLAN.md](PLAN.md#cola-activa) y el último registro de [PROGRESS.md](PROGRESS.md). Para trabajar con fuentes, consulta el [plan de ampliación del catálogo](docs/CATALOG_GROWTH.md).
-3. Toma el primer pendiente que puedas avanzar y registra evidencia, pruebas, estado de publicación y próximo paso en [PROGRESS.md](PROGRESS.md). Actualiza la cola cuando cambie una prioridad.
-4. Publica la rama de trabajo y abre un PR hacia `main`. Verifica el commit en GitHub y registra por separado la comprobación pública en Vercel.
+1. Revisa `git status -sb` antes de trabajar y conserva cualquier cambio local. La continuación acordada se hace directamente en `main`; no cambies de rama ni actualices referencias remotas por rutina.
+2. Lee [la cola activa de PLAN.md](PLAN.md#cola-activa) y el registro más reciente de [PROGRESS.md](PROGRESS.md). Para cambios de catálogo, consulta también el [plan de ampliación](docs/CATALOG_GROWTH.md) y las fuentes oficiales vinculadas.
+3. Avanza un pendiente que pueda resolverse localmente y registra el alcance, la evidencia, las comprobaciones ejecutadas o pendientes y los siguientes pasos en [PROGRESS.md](PROGRESS.md). Actualiza la cola cuando cambie el estado real.
+4. Deja los cambios sin commit ni push para revisión del usuario. El usuario decide y realiza manualmente el commit y push desde `main`; la publicación y la comprobación pública en Vercel son pasos separados y requieren confirmar el destino autorizado.
 
 La rama inicial es `main`.
 

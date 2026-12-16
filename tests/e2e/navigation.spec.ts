@@ -14,6 +14,20 @@ test("el directorio indica que aún no hay programas verificados", async ({ page
   await expect(page.getByText("Aún no hay programas verificados")).toBeVisible();
 });
 
+test("el directorio abre la guía y permite filtrar apoyos por tema y ciudad", async ({ page }) => {
+  await page.goto("/beneficios");
+  await page.getByRole("link", { name: "Explorar apoyos sin fechas de convocatoria" }).click();
+  await expect(page).toHaveURL(/\/transferencias#filtros-apoyos$/);
+  await expect(page.getByText(/no registra inscripciones abiertas ni fechas de convocatoria/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Tema" }).selectOption("transporte");
+  await page.getByRole("combobox", { name: "Territorio" }).selectOption("medellin");
+  await page.getByRole("button", { name: "Buscar" }).click();
+  await expect(page).toHaveURL(/\/transferencias\?tema=transporte&territorio=medellin#programas$/);
+  await expect(page.getByRole("heading", { name: "Perfil Estudiante Municipio para el Metro (Medellín)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tiquete Estudiantil para buses (Medellín)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Subsidio de Transporte Escolar con tarjeta MIO (Cali)" })).toHaveCount(0);
+});
+
 test("el enlace global para saltar al contenido enfoca el área principal", async ({ page }) => {
   await page.goto("/");
   const skip = page.getByRole("link", { name: "Saltar al contenido" });

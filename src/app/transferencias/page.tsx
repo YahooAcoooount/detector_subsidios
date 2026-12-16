@@ -14,6 +14,17 @@ const topics = {
   emprendimiento: "Emprendimiento",
 };
 
+const territories = {
+  por_confirmar: "Cobertura no especificada en esta guía",
+  bogota: "Bogotá",
+  medellin: "Medellín",
+  cali: "Cali",
+  barranquilla: "Barranquilla",
+} as const;
+
+type Topic = keyof typeof topics;
+type Territory = keyof typeof territories;
+
 const programs = [
   {
     name: "Renta Ciudadana",
@@ -212,25 +223,110 @@ const programs = [
   },
 ] as const;
 
-export default function Page() {
+const localTerritories: Record<string, Territory> = {
+  "https://habitatbogota.gov.co/transparencia/tramites-servicios/acceso-vivienda/ahorro-para-mi-casa": "bogota",
+  "https://habitatbogota.gov.co/transparencia/tramites-servicios/acceso-vivienda/oferta-preferente": "bogota",
+  "https://habitatbogota.gov.co/transparencia/tramites-servicios/acceso-vivienda/reactiva-tu-hogar": "bogota",
+  "https://habitatbogota.gov.co/transparencia/tramites-servicios/acceso-vivienda/reduce-tu-cuota": "bogota",
+  "https://isvimed.gov.co/Paginas/Vivienda-Nueva.aspx": "medellin",
+  "https://www.cali.gov.co/vivienda/publicaciones/150846/convocatorias-de-la-secretaria-de-vivienda-social-y-habitat/": "cali",
+  "https://barranquilla.gov.co/planeacion/subsidios-de-vivienda": "barranquilla",
+  "https://barranquilla.gov.co/alivio-a-la-cuota-de-mi-techo-propio-que-es-y-como-funciona": "barranquilla",
+  "https://www.integracionsocial.gov.co/SitePages/Qu%C3%A9-es-la-estrategia-Ingreso-M%C3%ADnimo-Garantizado-%28IMG%29.aspx": "bogota",
+  "https://www.medellin.gov.co/es/secretaria-de-educacion/estudiantes/transporte-escolar/": "medellin",
+  "https://www.cali.gov.co/educacion/publicaciones/166488/transporte-escolar/": "cali",
+};
+
+const programRecords = programs.map((program) => ({
+  ...program,
+  territory: localTerritories[program.url] ?? "por_confirmar",
+}));
+
+function oneValue(value: string | string[] | undefined) {
+  return typeof value === "string" ? value : "";
+}
+
+function isTopic(value: string): value is Topic {
+  return value in topics;
+}
+
+function isTerritory(value: string): value is Territory {
+  return value in territories;
+}
+
+export default async function Page({ searchParams }: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+} = {}) {
+  const params = await searchParams ?? {};
+  const query = oneValue(params.q).trim().slice(0, 100).toLocaleLowerCase("es-CO");
+  const selectedTopic = oneValue(params.tema);
+  const selectedTerritory = oneValue(params.territorio);
+  const topic = isTopic(selectedTopic) ? selectedTopic : "";
+  const territory = isTerritory(selectedTerritory) ? selectedTerritory : "";
+  const filteredPrograms = programRecords.filter((program) => {
+    const matchesText = !query || [
+      program.name,
+      program.audience,
+      program.access,
+      "entity" in program ? program.entity : "Prosperidad Social",
+    ].some((value) => value.toLocaleLowerCase("es-CO").includes(query));
+    return matchesText && (!topic || program.topic === topic) && (!territory || program.territory === territory);
+  });
+  const visibleTopics = Object.entries(topics).filter(([id]) =>
+    filteredPrograms.some((program) => program.topic === id),
+  );
+  const hasFilters = Boolean(query || topic || territory);
+
   return (
     <SectionPage title={metadata.title}>
-      <p>Consulta a quién se dirige cada programa y cómo acceder. La entidad responsable confirma requisitos, cupos y disponibilidad.</p>
-      <nav aria-label="Temas de apoyo" className="my-4">
+      <p>Consulta a quién se dirige cada programa y cómo acceder. Esta guía es orientación: no registra inscripciones abiertas ni fechas de convocatoria. La entidad responsable confirma requisitos, focalización, cupos y disponibilidad; consulta el directorio y el calendario para convocatorias con fechas verificadas.</p>
+      <form id="filtros-apoyos" action="/transferencias#programas" method="get" className="my-6 grid gap-4 rounded-lg border border-[var(--line)] p-4 sm:grid-cols-2" aria-label="Filtros de apoyos">
+        <h2 className="sm:col-span-2 text-lg font-bold">Filtra los apoyos por tema y territorio</h2>
+        <label className="flex flex-col gap-1 font-medium">
+          Buscar programa, entidad o población
+          <input name="q" maxLength={100} defaultValue={oneValue(params.q)} className="rounded-lg border border-[var(--line)] px-3 py-2" />
+        </label>
+        <label className="flex flex-col gap-1 font-medium">
+          Tema
+          <select name="tema" defaultValue={topic} className="rounded-lg border border-[var(--line)] px-3 py-2">
+            <option value="">Todos</option>
+            {Object.entries(topics).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 font-medium">
+          Territorio
+          <select name="territorio" defaultValue={territory} className="rounded-lg border border-[var(--line)] px-3 py-2">
+            <option value="">Todos</option>
+            {Object.entries(territories).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+          <span className="text-sm">Solo se asigna un territorio local cuando la guía lo identifica; en los demás casos la cobertura queda sin especificar. La entidad confirma focalización y disponibilidad.</span>
+        </label>
+        <div className="flex flex-wrap items-end gap-4">
+          <button className="filter-submit">Buscar</button>
+          {hasFilters && <Link href="/transferencias#programas" prefetch={false} className="inline-flex min-h-11 items-center underline">Limpiar filtros</Link>}
+        </div>
+      </form>
+      <p className="my-4 rounded-lg bg-[var(--surface)] p-4 text-base">
+        <strong>Cómo leer esta guía:</strong> “Orientación de programa” no significa que haya una inscripción abierta. Las oportunidades con fechas se muestran por separado en el calendario y el directorio.
+      </p>
+      {visibleTopics.length > 0 && <nav aria-label="Temas de apoyo" className="my-4">
         <ul className="flex flex-wrap gap-x-5">
-          {Object.entries(topics).map(([id, label]) => (
+          {visibleTopics.map(([id, label]) => (
             <li key={id}><a href={`#${id}`} className="inline-flex min-h-11 items-center font-semibold text-[var(--green)] underline">{label}</a></li>
           ))}
         </ul>
-      </nav>
-      {Object.entries(topics).map(([id, label]) => (
-        <section key={id} className="my-6" aria-labelledby={id}>
-          <h2 id={id} tabIndex={-1} className="scroll-mt-4 text-xl font-bold">{label}</h2>
+      </nav>}
+      <div id="programas" tabIndex={-1} className="scroll-mt-4">
+      {filteredPrograms.length === 0 && <p className="directory-notice">No hay apoyos para estos filtros. Prueba otro tema, territorio o término de búsqueda.</p>}
+      {visibleTopics.map(([id, label]) => (
+        <section id={id} key={id} className="my-6 scroll-mt-4" aria-labelledby={`tema-${id}`}>
+          <h2 id={`tema-${id}`} tabIndex={-1} className="text-xl font-bold">{label}</h2>
           <ul className="mt-2 grid gap-4">
-            {programs.filter(({ topic }) => topic === id).map((program) => (
-              <li key={program.url} className="round-card">
+            {filteredPrograms.filter((program) => program.topic === id).map((program) => (
+              <li key={program.name} className="round-card">
                 <h3 className="text-lg font-bold">{program.name}</h3>
-                <p className="round-meta">{"entity" in program ? program.entity : "Prosperidad Social"}</p>
+                <p className="state-label">Orientación de programa · estado de inscripción no registrado</p>
+                <p className="round-meta">{"entity" in program ? program.entity : "Prosperidad Social"} · {territories[program.territory]}</p>
                 <p className="mt-2">{program.audience}</p>
                 <p className="my-2">{program.access}</p>
                 <OfficialSourceLink href={program.url} className="font-semibold text-[var(--green)] underline">Consultar {program.name}</OfficialSourceLink>
@@ -244,7 +340,8 @@ export default function Page() {
           </ul>
         </section>
       ))}
-      <Link href="/beneficios" prefetch={false} className="font-semibold text-[var(--green)] underline">Ver directorio de convocatorias</Link>
+      </div>
+      <Link href="/beneficios" prefetch={false} className="font-semibold text-[var(--green)] underline">Ver convocatorias con fechas verificadas</Link>
     </SectionPage>
   );
 }
