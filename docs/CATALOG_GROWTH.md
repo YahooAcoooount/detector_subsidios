@@ -6,7 +6,7 @@ El chequeo de producción encontró 15 ediciones enlazadas en la primera página
 
 ## 1. Ampliar lo que ya se puede encontrar
 
-- Mostrar en la búsqueda principal las fichas verificadas de la guía en un bloque de programas y apoyos continuos, con los filtros de tema, tipo y territorio que apliquen. Conservar el contador de convocatorias y el calendario para ediciones con fechas.
+- Incremento local del 16 de diciembre: `/beneficios` enlaza a la guía filtrable `/transferencias`, con búsqueda y filtros de tema y territorio. La guía sigue separada de los conteos de ediciones y del calendario; no se integra aún en los resultados de la búsqueda principal. Solo marca territorios locales identificados y deja la cobertura restante sin especificar. Antes de integrar apoyos en el catálogo, confirmar datos estructurados y evidencia por programa.
 - Etiquetar por separado transferencias, subsidios de vivienda, becas, créditos condonables, cofinanciación y servicios. Dar prioridad a los apoyos con monto o cobertura verificables y un canal oficial que explique cómo acceder.
 - Meta del primer lote: revisar 12 candidatos y publicar de 6 a 10 fichas nuevas si cumplen los criterios. Medir también cuántas aparecen con una búsqueda por municipio y cuántas tienen monto o cobertura y canal verificables.
 
@@ -19,7 +19,7 @@ El chequeo de producción encontró 15 ediciones enlazadas en la primera página
 | 1 | [Becas vigentes de ICETEX](https://web.icetex.gov.co/becas/becas-para-estudios-en-el-exterior/becas-vigentes) | Priorizar becas con cobertura clara y cierre verificable para colombianos. Separar matrícula de manutención y de créditos. |
 | 2 | [SINAC de Minculturas](https://sistemaconvocatorias.mincultura.gov.co/home) | Revisar becas, estímulos y cofinanciación por portafolio. Los anuncios de desembolsos corresponden a procesos de asignación previos. |
 | 2 | [MinAgricultura](https://www.minagricultura.gov.co/convocatorias/page) | Revisar Alianzas Productivas y otras convocatorias que aporten recursos. Identificar si solicita el productor, la asociación o un aliado. |
-| 2 | [FINAGRO, lineamientos 2026](https://www.finagro.com.co/sites/default/files/2026-10/Resoluci%C3%B3n%2004%20de%202026_Lineaminientos%20Incentivos%2C%20subsidios%20y%20programas.pdf#page=17) | Evaluar ICR y confirmar el plan anual, el intermediario, los requisitos y la disponibilidad oficial antes de publicar. |
+| 2 | [FINAGRO, lineamientos 2026](https://www.finagro.com.co/sites/default/files/2026-10/Resoluci%C3%B3n%2004%20de%202026_Lineaminientos%20Incentivos%2C%20subsidios%20y%20programas.pdf#page=17) | La Circular 140 abre la Bolsa 1 ICR Nacional para siete destinos y fija recepción hasta agotar recursos o el 30 de diciembre de 2026. Sigue pendiente confirmar saldo actual; no publicar como abierta sin evidencia de disponibilidad. Ver la [Circular 140](https://www.finagro.com.co/sites/default/files/2026-12/Circular%20Externa%20No.%20140%20de%202026.pdf) y el [capítulo de destinos](https://www.finagro.com.co/sites/default/files/2026-12/Titulo%20Tercero%20Cap%202%20ICR_1.pdf). |
 
 Son fuentes candidatas. En cada ficha registrar entidad, modalidad, público, territorio, monto o cobertura, fechas cuando existan, canal, evidencia oficial y fecha de revisión. Para publicar una apertura exigir una fuente específica de esa edición. Si solo existe información del programa, publicar orientación con disponibilidad por confirmar. Evitar usar las cifras de asignaciones históricas como oportunidades vigentes.
 

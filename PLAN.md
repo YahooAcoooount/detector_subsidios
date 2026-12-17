@@ -4,14 +4,14 @@ Propuesta para aprobación · 25 de noviembre de 2026
 
 ## Cola activa
 
-Actualizada el 13 de diciembre de 2026. Base revisada `35460ce`, con el PR #136 integrado. Revisa [PROGRESS.md](PROGRESS.md) para conocer lo que cambió desde esa base.
+Actualizada el 16 de diciembre de 2026. Continuación local sobre `main` desde `90d20e7`; el incremento de acceso a la guía y la documentación del ICR ya están en commits locales. El push lo hará el usuario. Esto no representa publicación ni verificación de producción. Revisa [PROGRESS.md](PROGRESS.md) para el estado y las comprobaciones pendientes.
 
 | Orden | Estado | Tarea | Resultado verificable |
 | --- | --- | --- | --- |
 | 1 | Pendiente en producción | Comprobar el lote curado de ICETEX y Campo Milagro Sucre. | El flujo **Publicar catálogo curado** termina correctamente y las doce fichas esperadas pasan el chequeo público. Consulta el [procedimiento y la lista de fichas](docs/CATALOG_GROWTH.md#publicar-un-lote-curado). |
-| 2 | Orientación preparada, edición en revisión | FINAGRO. Contrastar la Circular 140 con disponibilidad de recursos y destinos admitidos. | La guía explica el abono al crédito y el canal mediante intermediario. Para publicar la edición como abierta, registrar evidencia fechada de recursos y destinos admitidos, junto al límite por agotamiento. |
-| 3 | En progreso | Completar el primer lote de nuevas oportunidades. | La revisión de los ocho enlaces iniciales de ICETEX terminó con siete fichas curadas y una edición cerrada. Sigue el lote rural. Registrar aperturas verificadas, cierres, duplicados y pendientes por fuente. |
-| 4 | Pendiente | Hacer visibles los apoyos continuos de la guía desde el directorio. | Se pueden encontrar con filtros de tema y territorio y su disponibilidad se distingue de las inscripciones con fecha. |
+| 2 | Circular y destinos documentados; disponibilidad por confirmar | FINAGRO. Contrastar la Circular 140 con disponibilidad de recursos y destinos admitidos. | La Circular 140 abre la Bolsa 1 ICR Nacional para siete destinos y fija recepción hasta agotar recursos o el 30 de diciembre de 2026. El saldo actual no está confirmado; no presentar como abierta ni añadir una edición sin evidencia de disponibilidad. |
+| 3 | En progreso | Completar el primer lote de nuevas oportunidades. | La revisión de los ocho enlaces iniciales de ICETEX terminó con siete fichas curadas y una edición cerrada. El inventario rural local ahora agrupa señales textuales de apertura, cierre y modificación por enlace; falta revisar manualmente las circulares y avisos, confirmar evidencia por edición y registrar duplicados y pendientes. Las señales no son estados confirmados. |
+| 4 | Implementado localmente; pruebas pendientes | Hacer visibles los apoyos de la guía desde el directorio. | El directorio enlaza a una guía con búsqueda, filtros de tema y territorio, y etiquetas que no presentan su orientación como inscripción abierta. Pendientes pruebas locales y revisión antes de considerar cerrado el incremento. |
 
 Las lecturas de fuentes y las pruebas locales usan el entorno actual. La carga en producción requiere verificar la base de destino. Registra cualquier credencial nueva antes de integrarla y avisa al responsable del despliegue.
 
