@@ -28,12 +28,21 @@ export const opportunityDiscoverySearchCategories = {
     "transporte escolar",
     "transporte estudiantes",
   ],
+  student_support: [
+    "bienestar universitario",
+    "apoyo permanencia estudiantil",
+  ],
   cooperative_finance: [
     "crédito cooperativo",
+  ],
+  cooperative_aid: [
     "auxilio cooperativa",
+    "auxilio educativo cooperativa",
+    "fondo de solidaridad cooperativa",
   ],
   household_support: [
     "transferencia hogares",
+    "transferencias monetarias hogares",
     "apoyo familias vulnerables",
     "apoyo madres cabeza hogar",
     "apoyo madres comunitarias",
@@ -45,11 +54,13 @@ export const opportunityDiscoverySearchCategories = {
     "subsidio arrendamiento",
     "mejoramiento vivienda",
     "mejoramiento vivienda municipal",
+    "subsidio mejoramiento vivienda",
   ],
   entrepreneurship: [
     "cofinanciación productiva",
     "capital semilla",
     "capital semilla emprendimiento",
+    "capital semilla para emprendimiento",
     "fondo emprender",
     "apoyo emprendimiento",
     "emprendimiento mujeres",
@@ -63,6 +74,7 @@ export const opportunityDiscoverySearchCategories = {
   municipal_regional: [
     "programa municipal ayudas",
     "subsidio alcaldía",
+    "apoyo económico municipal",
   ],
   disability: [
     "ayuda discapacidad",
