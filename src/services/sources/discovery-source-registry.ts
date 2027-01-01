@@ -23,6 +23,21 @@ export type DiscoveryRegistryEntry = {
   categories: readonly string[];
 };
 
+export type DiscoverySourceObservation = {
+  sourceId: string;
+  checked: number;
+  pagesExtracted: number;
+  candidatesFound: number;
+  errorCode: string | null;
+};
+
+export type DiscoverySourceHealth = DiscoverySourceObservation & {
+  name: string;
+  institution: string;
+  status: "healthy" | "failed" | "not_checked" | "authorization_required" | "historical_only" | "disabled";
+  nextAction: string;
+};
+
 export const discoverySourceRegistry: readonly DiscoveryRegistryEntry[] = [
   {
     id: "datos-gov-co-catalog",
@@ -209,7 +224,9 @@ export const discoverySourceRegistry: readonly DiscoveryRegistryEntry[] = [
   },
 ] as const;
 
-export const enabledDiscoverySources = discoverySourceRegistry.filter((source) => source.enabled);
+export const enabledDiscoverySources = discoverySourceRegistry.filter(
+  (source) => source.enabled && source.permissionStatus !== "permission_required",
+);
 
 export const discoverySourceRegistrySummary = {
   total: discoverySourceRegistry.length,
@@ -218,3 +235,49 @@ export const discoverySourceRegistrySummary = {
     (source) => source.permissionStatus === "permission_required",
   ).length,
 };
+
+export function buildDiscoverySourceHealth(
+  observations: readonly DiscoverySourceObservation[],
+): DiscoverySourceHealth[] {
+  const observationBySource = new Map(observations.map((observation) => [
+    observation.sourceId,
+    observation,
+  ]));
+
+  return discoverySourceRegistry.map((source) => {
+    const observation = observationBySource.get(source.id);
+    const status: DiscoverySourceHealth["status"] = source.permissionStatus === "permission_required"
+      ? "authorization_required"
+      : !source.enabled
+        ? source.categories.length === 0
+          ? "historical_only"
+          : "disabled"
+        : !observation
+          ? "not_checked"
+          : observation.errorCode
+            ? "failed"
+            : "healthy";
+
+    return {
+      sourceId: source.id,
+      name: source.name,
+      institution: source.institution,
+      checked: observation?.checked ?? 0,
+      pagesExtracted: observation?.pagesExtracted ?? 0,
+      candidatesFound: observation?.candidatesFound ?? 0,
+      errorCode: observation?.errorCode ?? null,
+      status,
+      nextAction: status === "authorization_required"
+        ? source.accessPolicy
+        : status === "historical_only"
+          ? source.accessPolicy
+          : status === "failed"
+            ? "Revisar el código de error y recuperar la fuente antes de volver a clasificar candidatos."
+            : status === "not_checked"
+              ? "Confirmar que la fuente esté incluida en la corrida programada."
+              : status === "healthy"
+                ? "Revisar los candidatos encontrados; ninguno se publica automáticamente."
+                : source.accessPolicy,
+    };
+  });
+}

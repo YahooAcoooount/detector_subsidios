@@ -1,7 +1,15 @@
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
-import type { OpportunitySourceCandidate } from "./opportunity-discovery";
-import type { DiscoveryPermissionStatus, DiscoverySourceKind } from "./discovery-source-registry";
+import {
+  OpportunityDiscoverySourceError,
+  type OpportunitySourceCandidate,
+} from "./opportunity-discovery";
+import type {
+  DiscoveryPermissionStatus,
+  DiscoverySourceKind,
+  DiscoverySourceObservation,
+} from "./discovery-source-registry";
+import { buildDiscoverySourceHealth } from "./discovery-source-registry";
 
 export const GEMINI_DISCOVERY_CADENCE_MS = 14 * 24 * 60 * 60 * 1_000;
 export const GEMINI_DISCOVERY_LEASE_MS = 20 * 60 * 1_000;
@@ -164,6 +172,7 @@ export type DiscoveryBatchMetrics = {
   skippedReasons: Record<string, number>;
   metadataSearchesByCategory: Record<string, number>;
   metadataCandidatesByCategory: Record<string, number>;
+  sourceObservations?: DiscoverySourceObservation[];
 };
 
 export type DiscoveryBatch = {
@@ -561,6 +570,7 @@ export async function runGeminiOpportunityDiscovery(
       metadataCandidatesByCategory: {},
       candidatesClassifiedByBenefitType: {},
       officialCitationCoverage: null,
+      sourceHealth: buildDiscoverySourceHealth([]),
     };
   }
 
@@ -577,6 +587,7 @@ export async function runGeminiOpportunityDiscovery(
   const metadataSearchesByCategory: Record<string, number> = {};
   const metadataCandidatesByCategory: Record<string, number> = {};
   const candidatesClassifiedByBenefitType: Record<string, number> = {};
+  let sourceObservations: DiscoverySourceObservation[] = [];
   let citationCount = 0;
   let citedCount = 0;
 
@@ -589,6 +600,7 @@ export async function runGeminiOpportunityDiscovery(
       Object.assign(skippedReasons, discovery.metrics.skippedReasons);
       Object.assign(metadataSearchesByCategory, discovery.metrics.metadataSearchesByCategory);
       Object.assign(metadataCandidatesByCategory, discovery.metrics.metadataCandidatesByCategory);
+      sourceObservations = discovery.metrics.sourceObservations ?? [];
     }
     candidatesFound = candidates.length;
     const items = deduplicateDiscoveryItems(candidates.map(discoverySourceItem))
@@ -634,8 +646,14 @@ export async function runGeminiOpportunityDiscovery(
       }
     }
   } catch (error) {
-    runStatus = "failed";
-    runError = error instanceof GeminiDiscoveryError ? error.errorCode : "DISCOVERY_RUN_FAILED";
+    if (error instanceof OpportunityDiscoverySourceError) {
+      sourceObservations = error.sourceObservations;
+      runStatus = error.blockedQuota ? "blocked_quota" : "failed";
+      runError = error.errorCode;
+    } else {
+      runStatus = "failed";
+      runError = error instanceof GeminiDiscoveryError ? error.errorCode : "DISCOVERY_RUN_FAILED";
+    }
     throw error;
   } finally {
     await store.release(runId, runStatus, runError);
@@ -659,5 +677,6 @@ export async function runGeminiOpportunityDiscovery(
     metadataCandidatesByCategory,
     candidatesClassifiedByBenefitType,
     officialCitationCoverage: citationCount === 0 ? null : citedCount / citationCount,
+    sourceHealth: buildDiscoverySourceHealth(sourceObservations),
   };
 }

@@ -292,6 +292,13 @@ export async function discoverOfficialPageCandidates(
   const read = createOfficialPageReader(request, wait);
   const candidates: OpportunitySourceCandidate[] = [];
   const sourceFailures: Array<{ sourceId: string; errorCode: string }> = [];
+  const sourceObservations: Array<{
+    sourceId: string;
+    checked: number;
+    pagesExtracted: number;
+    candidatesFound: number;
+    errorCode: string | null;
+  }> = [];
   let pagesExtracted = 0;
   const errorCode = (error: unknown) => {
     if (!(error instanceof Error)) return "OFFICIAL_PAGE_FETCH_FAILED";
@@ -329,8 +336,23 @@ export async function discoverOfficialPageCandidates(
         reviewStatus: "official-page-human-review-required",
       });
       pagesExtracted += 1;
+      sourceObservations.push({
+        sourceId: source.id,
+        checked: 1,
+        pagesExtracted: 1,
+        candidatesFound: 1,
+        errorCode: null,
+      });
     } catch (error) {
-      sourceFailures.push({ sourceId: source.id, errorCode: errorCode(error) });
+      const code = errorCode(error);
+      sourceFailures.push({ sourceId: source.id, errorCode: code });
+      sourceObservations.push({
+        sourceId: source.id,
+        checked: 1,
+        pagesExtracted: 0,
+        candidatesFound: 0,
+        errorCode: code,
+      });
     }
   }
 
@@ -339,5 +361,6 @@ export async function discoverOfficialPageCandidates(
     sourcesChecked: officialPageSources.length,
     pagesExtracted,
     sourceFailures,
+    sourceObservations,
   };
 }

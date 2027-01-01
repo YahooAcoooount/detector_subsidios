@@ -44,6 +44,7 @@ it("amplía búsquedas categorizadas de metadatos y deduplica datasets licenciad
     searches,
     metadataSearchesByCategory,
     metadataCandidatesByCategory,
+    sourceObservation,
   } = await discoverOpportunitySourceCandidates(async (input) => {
     requested.push(new URL(String(input)));
     return response([dataset(), dataset({ id: "efgh-5678", name: "Apoyos educativos", license: "Creative Commons Attribution 4.0 International" })]);
@@ -66,6 +67,12 @@ it("amplía búsquedas categorizadas de metadatos y deduplica datasets licenciad
     "emprendimiento mujeres",
   ]));
   expect(searches).toBe(46);
+  expect(sourceObservation).toMatchObject({
+    sourceId: "datos-gov-co-catalog",
+    checked: 46,
+    candidatesFound: 2,
+    errorCode: null,
+  });
   expect(metadataSearchesByCategory).toMatchObject({
     education: expect.any(Number),
     household_support: expect.any(Number),
@@ -151,6 +158,26 @@ it("falla explícitamente en respuestas HTTP o tipos de contenido inesperados", 
     async () => response([], 200, "text/html"),
     async () => {},
   )).rejects.toThrow("Tipo de contenido no admitido");
+});
+
+it.each([401, 403, 429])("clasifica HTTP %s de Socrata como bloqueo y no reintenta", async (status) => {
+  let requests = 0;
+  await expect(discoverOpportunitySourceCandidates(async () => {
+    requests += 1;
+    return response([], status);
+  }, async () => {})).rejects.toMatchObject({
+    name: "OpportunityDiscoverySourceError",
+    errorCode: `SOCRATA_HTTP_${status}`,
+    blockedQuota: true,
+    sourceObservations: [{
+      sourceId: "datos-gov-co-catalog",
+      checked: 1,
+      pagesExtracted: 0,
+      candidatesFound: 0,
+      errorCode: `SOCRATA_HTTP_${status}`,
+    }],
+  });
+  expect(requests).toBe(1);
 });
 
 it("reutiliza ETag y Last-Modified para el catálogo oficial y no vuelve a parsear un 304", async () => {

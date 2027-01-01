@@ -3,7 +3,11 @@ import { readFile, readdir } from "node:fs/promises";
 import { expect, it } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
-import { createOpportunityDiscoveryStore } from "../../src/repositories/gemini-opportunity-discovery";
+import {
+  createOpportunityDiscoveryStore,
+  nextOpportunityDiscoveryCandidates,
+  type OpportunityDiscoveryReview,
+} from "../../src/repositories/gemini-opportunity-discovery";
 import {
   discoverySourceItem,
   geminiOpportunityProposalSchema,
@@ -23,6 +27,42 @@ const source: OpportunitySourceCandidate = {
   permissionStatus: "open_data_license",
   reviewStatus: "metadata-only-human-review-required",
 };
+
+it("selects the next human reviews by citation completeness and age", () => {
+  const review = (
+    sourceKey: string,
+    isComplete: boolean,
+    updatedAt: string,
+    status: OpportunityDiscoveryReview["status"] = "needs_review",
+  ): OpportunityDiscoveryReview => ({
+    sourceKey,
+    sourceUrl: "https://prosperidadsocial.gov.co/sgpp/transferencias/renta-joven/",
+    title: sourceKey,
+    license: "No se presume licencia",
+    sourceExcerpt: "Evidencia oficial.",
+    retrievedAt: now.toISOString(),
+    sourceKind: "official_html",
+    permissionStatus: "facts_and_citations_only",
+    status,
+    proposal: null,
+    isComplete,
+    errorCode: null,
+    updatedAt: new Date(updatedAt),
+  });
+  const reviews = [
+    review("incomplete-old", false, "2026-12-01T00:00:00.000Z"),
+    review("complete-new", true, "2026-12-07T00:00:00.000Z"),
+    review("complete-old", true, "2026-12-02T00:00:00.000Z"),
+    review("failed", true, "2026-11-01T00:00:00.000Z", "invalid_output"),
+  ];
+
+  expect(nextOpportunityDiscoveryCandidates(reviews).map(({ sourceKey }) => sourceKey)).toEqual([
+    "complete-old",
+    "complete-new",
+    "incomplete-old",
+  ]);
+  expect(() => nextOpportunityDiscoveryCandidates(reviews, 21)).toThrow("límite");
+});
 
 function completeProposal(item: ReturnType<typeof discoverySourceItem>) {
   const facts = [

@@ -4,6 +4,7 @@ import {
   type DiscoveryPermissionStatus,
   type DiscoverySourceKind,
 } from "./discovery-source-registry";
+import type { DiscoverySourceObservation } from "./discovery-source-registry";
 
 export const opportunityDiscoverySearchCategories = {
   general: [
@@ -144,6 +145,32 @@ export type OpportunityDiscoverySearchCache = {
   write: (searchKey: string, etag: string | null, lastModified: string | null) => Promise<void>;
 };
 
+export class OpportunityDiscoverySourceError extends Error {
+  readonly errorCode: string;
+  readonly blockedQuota: boolean;
+  sourceObservations: DiscoverySourceObservation[];
+
+  constructor(
+    status: number | "timeout" | "network",
+    observation: Omit<DiscoverySourceObservation, "errorCode">,
+  ) {
+    const errorCode = status === "timeout"
+      ? "SOCRATA_TIMEOUT"
+      : status === "network"
+        ? "SOCRATA_REQUEST_FAILED"
+        : `SOCRATA_HTTP_${status}`;
+    super(status === "timeout"
+      ? "La consulta al catálogo Socrata agotó el tiempo de espera."
+      : status === "network"
+        ? "La consulta al catálogo Socrata no pudo completarse."
+        : `El catálogo Socrata respondió HTTP ${status}.`);
+    this.name = "OpportunityDiscoverySourceError";
+    this.errorCode = errorCode;
+    this.blockedQuota = status === 401 || status === 403 || status === 429;
+    this.sourceObservations = [{ ...observation, errorCode }];
+  }
+}
+
 function responseValidator(response: Response, header: string) {
   const value = response.headers.get(header)?.trim();
   return value && value.length <= maxValidatorLength && !/[\r\n]/.test(value) ? value : null;
@@ -235,11 +262,24 @@ export async function discoverOpportunitySourceCandidates(
     });
     if (previous?.etag) headers.set("if-none-match", previous.etag);
     if (previous?.lastModified) headers.set("if-modified-since", previous.lastModified);
-    const response = await request(url, {
-      headers,
-      redirect: "error",
-      signal: AbortSignal.timeout(10_000),
-    });
+    let response: Response;
+    try {
+      response = await request(url, {
+        headers,
+        redirect: "error",
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch (error) {
+      throw new OpportunityDiscoverySourceError(
+        error instanceof DOMException && error.name === "TimeoutError" ? "timeout" : "network",
+        {
+          sourceId: catalogSource.id,
+          checked: index + 1,
+          pagesExtracted,
+          candidatesFound: candidates.size,
+        },
+      );
+    }
     if (response.status === 304) {
       await response.body?.cancel();
       if (!previous?.etag && !previous?.lastModified) {
@@ -249,7 +289,12 @@ export async function discoverOpportunitySourceCandidates(
     }
     if (!response.ok) {
       await response.body?.cancel();
-      throw new Error(`El catálogo Socrata respondió HTTP ${response.status}.`);
+      throw new OpportunityDiscoverySourceError(response.status, {
+        sourceId: catalogSource.id,
+        checked: index + 1,
+        pagesExtracted,
+        candidatesFound: candidates.size,
+      });
     }
     const contentType = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
     if (contentType !== "application/json") {
@@ -329,5 +374,12 @@ export async function discoverOpportunitySourceCandidates(
     pagesExtracted,
     metadataSearchesByCategory,
     metadataCandidatesByCategory,
+    sourceObservation: {
+      sourceId: catalogSource.id,
+      checked: opportunityDiscoverySearchTerms.length,
+      pagesExtracted,
+      candidatesFound: candidates.size,
+      errorCode: null,
+    },
   };
 }

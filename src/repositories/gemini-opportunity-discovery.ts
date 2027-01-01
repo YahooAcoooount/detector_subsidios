@@ -424,6 +424,23 @@ export type OpportunityDiscoveryReview = {
   updatedAt: Date;
 };
 
+export function nextOpportunityDiscoveryCandidates(
+  reviews: readonly OpportunityDiscoveryReview[],
+  limit = 3,
+) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 20) {
+    throw new Error("El límite de la cola de revisión no es válido.");
+  }
+  return reviews
+    .filter((review) => review.status === "needs_review")
+    .sort((left, right) =>
+      Number(right.isComplete) - Number(left.isComplete)
+      || left.updatedAt.getTime() - right.updatedAt.getTime()
+      || left.sourceKey.localeCompare(right.sourceKey),
+    )
+    .slice(0, limit);
+}
+
 export async function listOpportunityDiscoveryReviews(
   db: SqlExecutor,
 ): Promise<{ kind: "unconfigured" } | { kind: "ready"; reviews: OpportunityDiscoveryReview[] }> {
@@ -438,7 +455,11 @@ export async function listOpportunityDiscoveryReviews(
       retrieved_at, source_kind, permission_status, status,
       proposal, is_complete, error_code, updated_at
     from opportunity_discovery_items
-    order by updated_at desc, id desc
+    order by
+      case when status = 'needs_review'::opportunity_discovery_item_status then 0 else 1 end,
+      is_complete desc,
+      updated_at asc,
+      id asc
     limit 100
   `));
   const reviews = rows.map((row): OpportunityDiscoveryReview => {
