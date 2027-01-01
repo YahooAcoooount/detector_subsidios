@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import {
+  buildDiscoverySourceHealth,
   discoverySourceRegistry,
   discoverySourceRegistrySummary,
 } from "../../src/services/sources/discovery-source-registry";
@@ -17,6 +18,53 @@ it("limits automated fetching to explicitly permitted registry entries", () => {
   const sapienciaFeed = discoverySourceRegistry.find(({ id }) => id === "sapiencia-rss");
   expect(sapienciaFeed).toMatchObject({ enabled: false, permissionStatus: "permission_required" });
   expect(() => parseRegisteredFeed("<rss/>", sapienciaFeed!)).toThrow("requiere autorización");
+});
+
+it("reports per-source health and actionable authorization or historical-data blockers", () => {
+  const report = buildDiscoverySourceHealth([
+    {
+      sourceId: "renta-ciudadana",
+      checked: 1,
+      pagesExtracted: 1,
+      candidatesFound: 1,
+      errorCode: null,
+    },
+    {
+      sourceId: "renta-joven",
+      checked: 1,
+      pagesExtracted: 0,
+      candidatesFound: 0,
+      errorCode: "OFFICIAL_PAGE_BLOCKED_BY_ROBOTS",
+    },
+    {
+      sourceId: "datos-gov-co-catalog",
+      checked: 33,
+      pagesExtracted: 14,
+      candidatesFound: 2,
+      errorCode: null,
+    },
+  ]);
+  const byId = new Map(report.map((source) => [source.sourceId, source]));
+
+  expect(byId.get("renta-ciudadana")).toMatchObject({
+    status: "healthy",
+    checked: 1,
+    pagesExtracted: 1,
+    candidatesFound: 1,
+  });
+  expect(byId.get("renta-joven")).toMatchObject({
+    status: "failed",
+    errorCode: "OFFICIAL_PAGE_BLOCKED_BY_ROBOTS",
+    pagesExtracted: 0,
+  });
+  expect(byId.get("sapiencia-rss")).toMatchObject({
+    status: "authorization_required",
+    checked: 0,
+  });
+  expect(byId.get("datos-gov-co-suit-api")).toMatchObject({
+    status: "historical_only",
+    checked: 0,
+  });
 });
 
 it.each([

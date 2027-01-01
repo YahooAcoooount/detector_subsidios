@@ -14,7 +14,10 @@ import {
   type OpportunityDiscoveryStore,
   type StoredDiscoveryItem,
 } from "../../src/services/sources/gemini-opportunity-discovery";
-import type { OpportunitySourceCandidate } from "../../src/services/sources/opportunity-discovery";
+import {
+  OpportunityDiscoverySourceError,
+  type OpportunitySourceCandidate,
+} from "../../src/services/sources/opportunity-discovery";
 
 const start = new Date("2026-12-08T13:00:00.000Z");
 const candidate: OpportunitySourceCandidate = {
@@ -218,6 +221,71 @@ it("uses only the first configured key for every item in one run", async () => {
 it("deduplicates source URL snapshots before enqueueing", () => {
   const duplicate = discoverySourceItem({ ...candidate, evidenceText: candidate.evidenceText });
   expect(deduplicateDiscoveryItems([item, duplicate])).toEqual([item]);
+});
+
+it("returns source health and keeps every classified candidate in human review", async () => {
+  const store = new MemoryStore();
+  const result = await runGeminiOpportunityDiscovery(store, options({
+    discover: async () => ({
+      candidates: [candidate],
+      metrics: {
+        sourcesChecked: 46,
+        pagesExtracted: 14,
+        skippedReasons: {},
+        metadataSearchesByCategory: {},
+        metadataCandidatesByCategory: {},
+        sourceObservations: [{
+          sourceId: "datos-gov-co-catalog",
+          checked: 46,
+          pagesExtracted: 14,
+          candidatesFound: 1,
+          errorCode: null,
+        }],
+      },
+    }),
+  }));
+  const catalogHealth = result.sourceHealth.find(({ sourceId }) => sourceId === "datos-gov-co-catalog");
+  const permissionBlocked = result.sourceHealth.find(({ sourceId }) => sourceId === "sapiencia-rss");
+
+  expect(catalogHealth).toMatchObject({
+    status: "healthy",
+    checked: 46,
+    pagesExtracted: 14,
+    candidatesFound: 1,
+  });
+  expect(permissionBlocked?.status).toBe("authorization_required");
+  expect(result).toMatchObject({
+    candidatesAwaitingHumanReview: 1,
+    candidatesReviewedByHuman: 0,
+    candidatesPublished: 0,
+  });
+  expect(store.items.get(item.key)?.status).toBe("needs_review");
+});
+
+it("stops and checkpoints Socrata auth/quota failures without analyzing candidates", async () => {
+  const store = new MemoryStore();
+  const error = new OpportunityDiscoverySourceError(429, {
+    sourceId: "datos-gov-co-catalog",
+    checked: 1,
+    pagesExtracted: 0,
+    candidatesFound: 0,
+  });
+  let analyzeCalls = 0;
+
+  await expect(runGeminiOpportunityDiscovery(store, options({
+    discover: async () => { throw error; },
+    analyze: async () => {
+      analyzeCalls += 1;
+      return proposal();
+    },
+  }))).rejects.toBe(error);
+
+  expect(analyzeCalls).toBe(0);
+  expect(store.releases).toEqual([{ status: "blocked_quota", errorCode: "SOCRATA_HTTP_429" }]);
+  expect(error.sourceObservations[0]).toMatchObject({
+    sourceId: "datos-gov-co-catalog",
+    errorCode: "SOCRATA_HTTP_429",
+  });
 });
 
 it("enforces the 14-day gate and never processes a completed review item twice", async () => {

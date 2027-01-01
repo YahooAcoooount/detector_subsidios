@@ -1,7 +1,10 @@
 import { OfficialSourceLink } from "../../../components/official-source-link";
 import { SectionPage } from "../../../components/section-page";
 import { connectDatabase } from "../../../db";
-import { listOpportunityDiscoveryReviews } from "../../../repositories/gemini-opportunity-discovery";
+import {
+  listOpportunityDiscoveryReviews,
+  nextOpportunityDiscoveryCandidates,
+} from "../../../repositories/gemini-opportunity-discovery";
 import { listPendingSourceMonitorReviews } from "../../../repositories/source-monitor";
 import {
   officialPageReviewCandidates,
@@ -36,6 +39,9 @@ export default async function Page() {
         { kind: "unconfigured" as const },
       ];
   const [queue, discoveryQueue] = queues;
+  const nextCandidateReviews = discoveryQueue.kind === "ready"
+    ? nextOpportunityDiscoveryCandidates(discoveryQueue.reviews)
+    : [];
   const manualCandidates = removeCandidatesAlreadyInDiscoveryQueue(
     officialPageReviewCandidates,
     discoveryQueue.kind === "ready" ? discoveryQueue.reviews.map((review) => review.sourceUrl) : [],
@@ -76,6 +82,30 @@ export default async function Page() {
         Los registros de esta cola son candidatos extraídos de fuentes oficiales o metadatos de Datos.gov.co.
         No son oportunidades verificadas, no cambian estados y no se publican en el catálogo sin revisión humana.
       </p>
+      {nextCandidateReviews.length > 0 ? (
+        <section className="mt-4 rounded-xl border border-[var(--line)] bg-white p-4">
+          <h3 className="text-lg font-semibold">Siguientes candidatos para revisar</h3>
+          <p className="mt-1 text-sm">
+            Se priorizan propuestas completas con citas exactas y luego las más antiguas.
+            La prioridad no confirma elegibilidad, vigencia ni apertura.
+          </p>
+          <ol className="mt-3 list-decimal space-y-3 pl-6">
+            {nextCandidateReviews.map((review) => (
+              <li key={`${review.sourceKey}-${review.sourceUrl}`}>
+                <strong>{review.proposal?.name ?? review.title}</strong>
+                {" · "}{review.proposal?.benefitType?.replaceAll("_", " ") ?? "tipo de beneficio sin verificar"}
+                {" · "}{review.isComplete ? "citas completas; requiere revisión humana" : "evidencia incompleta"}
+                {" · "}confianza propuesta {review.proposal?.confidence ?? "no disponible"}
+                <div>
+                  <OfficialSourceLink href={review.sourceUrl} className="font-semibold text-[var(--green)] underline underline-offset-4">
+                    Revisar fuente oficial
+                  </OfficialSourceLink>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
       <section className="mt-4 rounded-xl border border-[var(--line)] bg-white p-4">
         <h3 className="text-lg font-semibold">Registro de fuentes</h3>
         <p className="mt-1">

@@ -4,14 +4,15 @@ Propuesta para aprobación · 25 de noviembre de 2026
 
 ## Cola activa
 
-Actualizada el 1 de enero de 2027. Los PR #139 y #140 ya están integrados en `main`; la base exacta de esta continuación es `24f4ede4c8119dbe944f46586ea1b839cd29e366`. Esta rama amplía las búsquedas permitidas de metadatos sin activar fuentes que aún requieren autorización. Revisa [PROGRESS.md](PROGRESS.md) para el detalle de cambios, comprobaciones y bloqueos.
+Actualizada el 1 de enero de 2027. Los PR #139, #140 y #141 están integrados en `main`; el merge del PR #141 (`f7d23e00da3f3049b283d3b3992d9dc935230158`) ocurrió remotamente durante esta continuación, no por esta sesión. El PR [#142](https://github.com/YahooAcoooount/detector_subsidios/pull/142) está abierto desde una rama rebasada a esa base. Revisa [PROGRESS.md](PROGRESS.md) para commits, validación y bloqueos.
 
 | Orden | Estado | Tarea | Resultado verificable |
 | --- | --- | --- | --- |
-| 1 | PR #141 abierto desde `crazyturtleseven-arch`; sin fusionar | Extender el catálogo Socrata de 33 a 46 consultas categorizadas y reportar cobertura/datasets por categoría. | 39/39 pruebas focalizadas, lint, typecheck y build pasan; cuatro pistas ICETEX quedan en revisión manual. La suite completa conserva dos fallas preexistentes en `transferencias-page.test.tsx`. Ver [PR #141](https://github.com/YahooAcoooount/detector_subsidios/pull/141) y [PROGRESS.md](PROGRESS.md). |
-| 2 | Pendiente en entorno autorizado | Aplicar migraciones `0019`–`0022` y verificar la primera ejecución programada. | La comprobación de migraciones pasa en la base aprobada; el job registra métricas reales. No ejecutar hasta confirmar la base y los secretos de Actions. |
-| 3 | Pendiente · sujeto a permiso | Ampliar fuentes automáticas de universidades, cooperativas y portales territoriales. | Activar una fuente solo con términos de automatización/reutilización documentados. Las fuentes con autorización pendiente y los datasets históricos siguen deshabilitados como oportunidades. |
-| 4 | Pendiente · revisión humana | Convertir candidatos verificados en fichas del catálogo. | Cada alta tiene una edición o condición evergreen confirmada, citas y duplicados revisados; jamás publicar directamente desde Gemini o fechas inferidas. |
+| 1 | PR #142 abierto desde el fork autorizado; sin fusionar | Informar salud/cobertura por fuente y priorizar la cola humana sin duplicar los términos de búsqueda ya integrados. | La CLI muestra métricas por fuente y errores/bloqueos; `/fuentes/revision` prioriza evidencia completa y antigua. No se realizaron llamadas en vivo ni cambios de catálogo. El check Vercel falla por autorización. Ver [PR #142](https://github.com/YahooAcoooount/detector_subsidios/pull/142) y [PROGRESS.md](PROGRESS.md). |
+| 2 | PR #141 integrado remotamente durante esta tarea | Preservar su búsqueda categorizada como parte de `main`, sin atribuirse el merge ni duplicar el trabajo. | El check Vercel sigue en fallo por autorización. No se realizó merge en esta sesión. Ver [PR #141](https://github.com/YahooAcoooount/detector_subsidios/pull/141). |
+| 3 | Pendiente en entorno autorizado | Aplicar migraciones `0019`–`0022` y verificar la primera ejecución programada. | No ejecutar hasta confirmar destino y secretos de Actions; esta rama no aplica migraciones remotas. |
+| 4 | Pendiente · sujeto a permiso | Ampliar fuentes automáticas de universidades, cooperativas y portales territoriales. | Activar una fuente solo con términos de automatización/reutilización documentados. Las fuentes con autorización pendiente y los datasets históricos siguen deshabilitados como oportunidades. |
+| 5 | Pendiente · revisión humana | Convertir candidatos verificados en fichas del catálogo. | Cada alta tiene una edición o condición evergreen confirmada, citas y duplicados revisados; jamás publicar directamente desde Gemini o fechas inferidas. |
 
 La corrida local de descubrimiento no se ejecutó contra fuentes reales, Gemini ni una base remota. Ver [PROGRESS.md](PROGRESS.md) para las comprobaciones de esta rama. Cualquier ejecución con credenciales o carga en producción requiere verificar el destino autorizado.
 

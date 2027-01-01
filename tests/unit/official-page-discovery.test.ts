@@ -75,7 +75,7 @@ it("ignores invalid published dates instead of normalizing them", () => {
 it("paces direct page requests and refuses paths disallowed by robots.txt", async () => {
   const requests: string[] = [];
   const delays: number[] = [];
-  const { candidates, sourcesChecked, pagesExtracted, sourceFailures } = await discoverOfficialPageCandidates(
+  const { candidates, sourcesChecked, pagesExtracted, sourceFailures, sourceObservations } = await discoverOfficialPageCandidates(
     async (input) => {
       const url = new URL(String(input));
       requests.push(url.href);
@@ -110,6 +110,11 @@ it("paces direct page requests and refuses paths disallowed by robots.txt", asyn
   expect(sourcesChecked).toBe(3);
   expect(pagesExtracted).toBe(3);
   expect(sourceFailures).toEqual([]);
+  expect(sourceObservations).toEqual([
+    { sourceId: "renta-ciudadana", checked: 1, pagesExtracted: 1, candidatesFound: 1, errorCode: null },
+    { sourceId: "renta-joven", checked: 1, pagesExtracted: 1, candidatesFound: 1, errorCode: null },
+    { sourceId: "cooprudea-credito-educativo", checked: 1, pagesExtracted: 1, candidatesFound: 1, errorCode: null },
+  ]);
   expect(requests).toHaveLength(5);
   expect(delays).toEqual([1_000, 1_000, 1_000, 10_000]);
   expect(candidates[1].license).toBe("No se presume licencia");
@@ -160,6 +165,11 @@ it("keeps other official pages when one source returns an HTTP error and reports
   expect(result.pagesExtracted).toBe(2);
   expect(result.sourceFailures).toEqual([
     { sourceId: "renta-ciudadana", errorCode: "OFFICIAL_PAGE_HTTP_503" },
+  ]);
+  expect(result.sourceObservations).toEqual([
+    { sourceId: "renta-ciudadana", checked: 1, pagesExtracted: 0, candidatesFound: 0, errorCode: "OFFICIAL_PAGE_HTTP_503" },
+    { sourceId: "renta-joven", checked: 1, pagesExtracted: 1, candidatesFound: 1, errorCode: null },
+    { sourceId: "cooprudea-credito-educativo", checked: 1, pagesExtracted: 1, candidatesFound: 1, errorCode: null },
   ]);
 });
 
