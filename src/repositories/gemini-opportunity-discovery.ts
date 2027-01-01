@@ -12,6 +12,10 @@ import {
   type OpportunityDiscoveryStore,
   type StoredDiscoveryItem,
 } from "../services/sources/gemini-opportunity-discovery";
+import type {
+  DiscoveryPermissionStatus,
+  DiscoverySourceKind,
+} from "../services/sources/discovery-source-registry";
 
 type SqlExecutor = { execute: (query: SQL) => PromiseLike<unknown> };
 type QueryRow = Record<string, unknown>;
@@ -23,6 +27,9 @@ const sourceItemSchema = z.object({
   title: z.string().min(1).max(200),
   license: z.enum(["CC BY-SA 4.0", "CC BY 4.0", "CC0 1.0", "No se presume licencia"]),
   sourceExcerpt: z.string().max(2_000),
+  retrievedAt: z.string().datetime({ offset: true }),
+  sourceKind: z.enum(["official_html", "socrata_catalog", "public_api", "rss", "atom", "sitemap"]),
+  permissionStatus: z.enum(["open_data_license", "facts_and_citations_only", "permission_required"]),
 }).strict();
 const errorCodeSchema = z.string().regex(/^[A-Z][A-Z0-9_]{0,39}$/);
 const uuidSchema = z.string().uuid();
@@ -49,11 +56,16 @@ function nullableText(value: unknown) {
   return typeof value === "string" ? value : null;
 }
 
+function normalizedIdentity(value: string) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("es-CO").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
 function assertOfficialUrl(value: string) {
   const url = new URL(value);
   if (
     url.protocol !== "https:"
-    || !["www.datos.gov.co", "prosperidadsocial.gov.co"].includes(url.hostname)
+    || !["www.datos.gov.co", "prosperidadsocial.gov.co", "cooprudea.coop"].includes(url.hostname)
     || url.username
     || url.password
   ) {
@@ -138,6 +150,9 @@ export function createOpportunityDiscoveryStore(db: SqlExecutor): OpportunityDis
           title: item.title,
           license: item.license,
           source_excerpt: item.sourceExcerpt,
+          retrieved_at: item.retrievedAt,
+          source_kind: item.sourceKind,
+          permission_status: item.permissionStatus,
         };
       });
       if (parsed.length === 0) return;
@@ -145,13 +160,16 @@ export function createOpportunityDiscoveryStore(db: SqlExecutor): OpportunityDis
         with discovered as (
           select * from jsonb_to_recordset(${JSON.stringify(parsed)}::jsonb) as row_data(
             source_item_key text, source_key text, source_url text, title text,
-            license text, source_excerpt text
+            license text, source_excerpt text, retrieved_at text, source_kind text,
+            permission_status text
           )
         )
         insert into opportunity_discovery_items (
-          source_item_key, source_key, source_url, title, license, source_excerpt, status, checkpoint_at
+          source_item_key, source_key, source_url, title, license, source_excerpt,
+          retrieved_at, source_kind, permission_status, status, checkpoint_at
         )
         select source_item_key, source_key, source_url, title, license, source_excerpt,
+          retrieved_at::timestamptz, source_kind, permission_status,
           'pending'::opportunity_discovery_item_status, ${now.toISOString()}::timestamptz
         from discovered
         on conflict (source_item_key) do update set
@@ -160,15 +178,45 @@ export function createOpportunityDiscoveryStore(db: SqlExecutor): OpportunityDis
           title = excluded.title,
           license = excluded.license,
           source_excerpt = excluded.source_excerpt,
-          status = 'pending'::opportunity_discovery_item_status,
-          proposal = null,
-          edition_identifier = null,
-          is_complete = false,
-          error_code = null,
-          checkpoint_at = excluded.checkpoint_at,
-          updated_at = excluded.checkpoint_at
+          retrieved_at = excluded.retrieved_at,
+          source_kind = excluded.source_kind,
+          permission_status = excluded.permission_status,
+          status = case
+            when opportunity_discovery_items.source_excerpt is distinct from excluded.source_excerpt
+              then 'pending'::opportunity_discovery_item_status
+            else opportunity_discovery_items.status
+          end,
+          proposal = case
+            when opportunity_discovery_items.source_excerpt is distinct from excluded.source_excerpt
+              then null
+            else opportunity_discovery_items.proposal
+          end,
+          edition_identifier = case
+            when opportunity_discovery_items.source_excerpt is distinct from excluded.source_excerpt
+              then null
+            else opportunity_discovery_items.edition_identifier
+          end,
+          is_complete = case
+            when opportunity_discovery_items.source_excerpt is distinct from excluded.source_excerpt
+              then false
+            else opportunity_discovery_items.is_complete
+          end,
+          error_code = case
+            when opportunity_discovery_items.source_excerpt is distinct from excluded.source_excerpt
+              then null
+            else opportunity_discovery_items.error_code
+          end,
+          checkpoint_at = case
+            when opportunity_discovery_items.source_excerpt is distinct from excluded.source_excerpt
+              then excluded.checkpoint_at
+            else opportunity_discovery_items.checkpoint_at
+          end,
+          updated_at = case
+            when opportunity_discovery_items.source_excerpt is distinct from excluded.source_excerpt
+              then excluded.checkpoint_at
+            else opportunity_discovery_items.updated_at
+          end
         where opportunity_discovery_items.status <> 'processing'::opportunity_discovery_item_status
-          and opportunity_discovery_items.source_excerpt is distinct from excluded.source_excerpt
         returning id
       `));
       void inserted;
@@ -179,7 +227,8 @@ export function createOpportunityDiscoveryStore(db: SqlExecutor): OpportunityDis
         throw new Error("El límite de candidatos pendientes no es válido.");
       }
       const rows = resultRows(await db.execute(sql`
-        select source_item_key, source_key, source_url, title, license, source_excerpt, status
+        select source_item_key, source_key, source_url, title, license, source_excerpt,
+          retrieved_at, source_kind, permission_status, status
         from opportunity_discovery_items
         where status in (
           'pending'::opportunity_discovery_item_status,
@@ -199,6 +248,9 @@ export function createOpportunityDiscoveryStore(db: SqlExecutor): OpportunityDis
           || typeof row.title !== "string"
           || typeof row.license !== "string"
           || typeof row.source_excerpt !== "string"
+          || (typeof row.retrieved_at !== "string" && !(row.retrieved_at instanceof Date))
+          || typeof row.source_kind !== "string"
+          || typeof row.permission_status !== "string"
           || (status !== "pending" && status !== "processing"
             && status !== "blocked_quota" && status !== "timed_out")
         ) {
@@ -212,6 +264,9 @@ export function createOpportunityDiscoveryStore(db: SqlExecutor): OpportunityDis
           title: row.title,
           license,
           sourceExcerpt: row.source_excerpt,
+          retrievedAt: dateValue(row.retrieved_at, "retrieved_at").toISOString(),
+          sourceKind: sourceItemSchema.shape.sourceKind.parse(row.source_kind),
+          permissionStatus: sourceItemSchema.shape.permissionStatus.parse(row.permission_status),
         } satisfies DiscoverySourceItem;
         validateSourceItem(sourceItem);
         return { ...sourceItem, status } satisfies StoredDiscoveryItem;
@@ -243,15 +298,30 @@ export function createOpportunityDiscoveryStore(db: SqlExecutor): OpportunityDis
     async saveProposal(itemKey, proposal, isComplete, now) {
       const key = z.string().regex(/^[0-9a-f]{64}$/).parse(itemKey);
       const parsedProposal = geminiOpportunityProposalSchema.parse(proposal);
-      const duplicate = parsedProposal.canonicalUrl && parsedProposal.editionIdentifier
-        ? resultRows(await db.execute(sql`
-            select id from opportunity_discovery_items
-            where source_url = ${parsedProposal.canonicalUrl}
-              and edition_identifier = ${parsedProposal.editionIdentifier}
-              and source_item_key <> ${key}
-            limit 1
-          `)).length > 0
-        : false;
+      const possibleDuplicates = resultRows(await db.execute(sql`
+        select source_url, proposal from opportunity_discovery_items
+        where edition_identifier is not distinct from ${parsedProposal.editionIdentifier}
+          and source_item_key <> ${key}
+        order by id asc
+      `));
+      const proposalIdentity = [
+        normalizedIdentity(parsedProposal.name ?? ""),
+        normalizedIdentity(parsedProposal.entity ?? ""),
+      ].join("\0");
+      const duplicate = possibleDuplicates.some((row) => {
+        if (typeof row.source_url !== "string") return false;
+        const existingProposal = row.proposal === null || row.proposal === undefined
+          ? null
+          : geminiOpportunityProposalSchema.parse(row.proposal);
+        const existingIdentity = existingProposal
+          ? [
+              normalizedIdentity(existingProposal.name ?? ""),
+              normalizedIdentity(existingProposal.entity ?? ""),
+            ].join("\0")
+          : null;
+        return row.source_url === parsedProposal.canonicalUrl
+          || (proposalIdentity !== "\0" && existingIdentity === proposalIdentity);
+      });
       if (duplicate) {
         const rows = resultRows(await db.execute(sql`
           update opportunity_discovery_items
@@ -266,7 +336,7 @@ export function createOpportunityDiscoveryStore(db: SqlExecutor): OpportunityDis
           returning id
         `));
         if (rows.length !== 1) throw new Error("No se guardó el duplicado detectado.");
-        return;
+        return "duplicate";
       }
       const rows = resultRows(await db.execute(sql`
         update opportunity_discovery_items
@@ -282,6 +352,7 @@ export function createOpportunityDiscoveryStore(db: SqlExecutor): OpportunityDis
         returning id
       `));
       if (rows.length !== 1) throw new Error("No se guardó la propuesta de descubrimiento.");
+      return "needs_review";
     },
 
     async markItemError(itemKey, status, errorCode, now) {
@@ -343,6 +414,9 @@ export type OpportunityDiscoveryReview = {
   title: string;
   license: string;
   sourceExcerpt: string;
+  retrievedAt: string;
+  sourceKind: DiscoverySourceKind;
+  permissionStatus: DiscoveryPermissionStatus;
   status: StoredDiscoveryItem["status"];
   proposal: GeminiOpportunityProposal | null;
   isComplete: boolean;
@@ -360,7 +434,8 @@ export async function listOpportunityDiscoveryReviews(
     return { kind: "unconfigured" };
   }
   const rows = resultRows(await db.execute(sql`
-    select source_key, source_url, title, license, source_excerpt, status,
+    select source_key, source_url, title, license, source_excerpt,
+      retrieved_at, source_kind, permission_status, status,
       proposal, is_complete, error_code, updated_at
     from opportunity_discovery_items
     order by updated_at desc, id desc
@@ -373,6 +448,9 @@ export async function listOpportunityDiscoveryReviews(
       || typeof row.title !== "string"
       || typeof row.license !== "string"
       || typeof row.source_excerpt !== "string"
+      || (typeof row.retrieved_at !== "string" && !(row.retrieved_at instanceof Date))
+      || typeof row.source_kind !== "string"
+      || typeof row.permission_status !== "string"
       || (row.status !== "pending" && row.status !== "processing"
         && row.status !== "needs_review" && row.status !== "blocked_quota"
         && row.status !== "timed_out" && row.status !== "invalid_output")
@@ -390,6 +468,11 @@ export async function listOpportunityDiscoveryReviews(
       title: row.title,
       license: row.license,
       sourceExcerpt: row.source_excerpt,
+      retrievedAt: sourceItemSchema.shape.retrievedAt.parse(
+        dateValue(row.retrieved_at, "retrieved_at").toISOString(),
+      ),
+      sourceKind: sourceItemSchema.shape.sourceKind.parse(row.source_kind),
+      permissionStatus: sourceItemSchema.shape.permissionStatus.parse(row.permission_status),
       status: row.status,
       proposal,
       isComplete: row.is_complete,

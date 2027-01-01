@@ -18,6 +18,9 @@ const source: OpportunitySourceCandidate = {
   license: "CC BY 4.0",
   url: "https://www.datos.gov.co/d/abcd-1234",
   evidenceText: "Título: Convocatoria de prueba\nEntidad atribuida: Entidad de prueba\nLicencia: CC BY 4.0",
+  retrievedAt: now.toISOString(),
+  sourceKind: "socrata_catalog",
+  permissionStatus: "open_data_license",
   reviewStatus: "metadata-only-human-review-required",
 };
 
@@ -36,6 +39,7 @@ function completeProposal(item: ReturnType<typeof discoverySourceItem>) {
     ["requirementsSummary", "ser estudiante"],
     ["benefitType", "beca"],
     ["coverageSummary", "nacional"],
+    ["sourceKind", "Tipo de fuente: socrata_catalog"],
   ] as const;
   return geminiOpportunityProposalSchema.parse({
     name: facts[0][1],
@@ -52,7 +56,14 @@ function completeProposal(item: ReturnType<typeof discoverySourceItem>) {
     requirementsSummary: "ser estudiante",
     benefitType: "scholarship" as const,
     coverageSummary: "nacional",
+    region: null,
+    actionUrl: null,
+    sourceKind: item.sourceKind,
     sourceDate: null,
+    dateEvidence: [
+      { kind: "opening", date: "2026-12-01", quote: "Apertura 2026-12-01" },
+      { kind: "closing", date: "2027-03-01", quote: "Cierre 2027-03-01T12:00:00-05:00" },
+    ],
     evidence: facts.map(([field, quote]) => ({ field, quote })),
     observedAt: now.toISOString(),
     confidence: 0.9,
@@ -123,6 +134,34 @@ it("atomically gates runs, checkpoints candidates, deduplicates, and keeps propo
     );
     expect(duplicate.rows).toEqual([{ status: "invalid_output", error_code: "DUPLICATE_URL_EDITION" }]);
 
+    const sameProgramDifferentSource = {
+      ...item,
+      key: createHash("sha256").update("same program from another official source").digest("hex"),
+      sourceKey: "cooprudea-credito-educativo",
+      sourceUrl: "https://cooprudea.coop/creditos/consumo-educativo",
+      title: "Convocatoria de prueba",
+      license: "No se presume licencia" as const,
+      sourceExcerpt: "Crédito educativo oficial.",
+      retrievedAt: dueAt.toISOString(),
+      sourceKind: "official_html" as const,
+      permissionStatus: "facts_and_citations_only" as const,
+    };
+    await store.enqueue([sameProgramDifferentSource], dueAt);
+    await store.checkpointBeforeCall(sameProgramDifferentSource.key, dueAt);
+    await store.saveProposal(
+      sameProgramDifferentSource.key,
+      completeProposal(sameProgramDifferentSource),
+      true,
+      dueAt,
+    );
+    const crossSourceDuplicate = await postgres.query<{ status: string; error_code: string }>(
+      `select status, error_code from opportunity_discovery_items where source_item_key = $1`,
+      [sameProgramDifferentSource.key],
+    );
+    expect(crossSourceDuplicate.rows).toEqual([
+      { status: "invalid_output", error_code: "DUPLICATE_URL_EDITION" },
+    ]);
+
     await store.searchCache.write("convocatoria", '"etag-v1"', "Mon, 07 Dec 2026 12:00:00 GMT");
     await expect(store.searchCache.read("convocatoria")).resolves.toEqual({
       etag: '"etag-v1"',
@@ -138,6 +177,9 @@ it("atomically gates runs, checkpoints candidates, deduplicates, and keeps propo
       license: "No se presume licencia",
       url: "https://prosperidadsocial.gov.co/sgpp/transferencias/renta-joven/",
       evidenceText: "Programa oficial de transferencias para educación superior.",
+      retrievedAt: now.toISOString(),
+      sourceKind: "official_html",
+      permissionStatus: "facts_and_citations_only",
       reviewStatus: "official-page-human-review-required",
     };
     const officialItem = discoverySourceItem(officialPage);

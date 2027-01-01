@@ -8,6 +8,10 @@ import {
   officialProgramLeads,
   removeCandidatesAlreadyInDiscoveryQueue,
 } from "../../../services/sources/official-page-review";
+import {
+  discoverySourceRegistry,
+  discoverySourceRegistrySummary,
+} from "../../../services/sources/discovery-source-registry";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Revisión de señales de fuentes" };
@@ -72,6 +76,25 @@ export default async function Page() {
         Los registros de esta cola son candidatos extraídos de fuentes oficiales o metadatos de Datos.gov.co.
         No son oportunidades verificadas, no cambian estados y no se publican en el catálogo sin revisión humana.
       </p>
+      <section className="mt-4 rounded-xl border border-[var(--line)] bg-white p-4">
+        <h3 className="text-lg font-semibold">Registro de fuentes</h3>
+        <p className="mt-1">
+          {discoverySourceRegistrySummary.enabled} de {discoverySourceRegistrySummary.total} fuentes activas;
+          {" "}{discoverySourceRegistrySummary.permissionRequired} requieren autorización verificada antes de automatizarse.
+          Cada corrida de descubrimiento informa fuentes consultadas, páginas extraídas, candidatos encontrados y clasificados,
+          motivos de omisión, cobertura de citas, revisión humana y publicaciones; Gemini no publica candidatos.
+        </p>
+        <ul className="mt-3 divide-y divide-[var(--line)] text-sm">
+          {discoverySourceRegistry.map((source) => (
+            <li key={source.id} className="py-2">
+              <strong>{source.name}</strong> · {source.institution} · {source.sourceKind.replaceAll("_", " ")}
+              {" · "}{source.enabled ? "activa" : "deshabilitada"}
+              {" · "}{source.permissionStatus.replaceAll("_", " ")}
+              {" · "}{source.accessPolicy}
+            </li>
+          ))}
+        </ul>
+      </section>
       {manualCandidates.length > 0 ? (
         <ul className="mt-4 divide-y divide-[var(--line)]">
           {manualCandidates.map((candidate) => (
@@ -120,6 +143,11 @@ export default async function Page() {
                   : `licencia declarada: ${review.license}`}
                 {review.isComplete ? " · campos completos con citas; no verificados" : " · información incompleta/no respaldada"}
               </p>
+              <p>
+                Tipo de fuente: {review.sourceKind.replaceAll("_", " ")}
+                {" · "}permiso: {review.permissionStatus.replaceAll("_", " ")}
+                {" · "}recuperado: {review.retrievedAt}
+              </p>
               {review.errorCode ? <p>Código de diagnóstico: {review.errorCode}</p> : null}
               <p className="text-sm">{review.sourceExcerpt}</p>
               {review.proposal ? (
@@ -133,8 +161,16 @@ export default async function Page() {
                   <div><dt className="inline font-semibold">Apertura: </dt><dd className="inline">{review.proposal.opensOn ?? "No publicada en los metadatos"}</dd></div>
                   <div><dt className="inline font-semibold">Cierre/huso horario: </dt><dd className="inline">{review.proposal.closesAt ?? "No publicado en los metadatos"} / {review.proposal.timeZone ?? "No publicado"}</dd></div>
                   <div><dt className="inline font-semibold">Requisitos: </dt><dd className="inline">{review.proposal.requirementsSummary ?? "No publicados en los metadatos"}</dd></div>
+                  <div><dt className="inline font-semibold">Región: </dt><dd className="inline">{review.proposal.region ?? "No indicada"}</dd></div>
+                  <div><dt className="inline font-semibold">Enlace de acción: </dt><dd className="inline">{review.proposal.actionUrl ?? "No identificado"}</dd></div>
                   <div><dt className="inline font-semibold">Tipo/cobertura: </dt><dd className="inline">{review.proposal.benefitType ?? "No publicado"} / {review.proposal.coverageSummary ?? "No publicada"}</dd></div>
                   <div><dt className="inline font-semibold">Fecha de la fuente: </dt><dd className="inline">{review.proposal.sourceDate ?? "No publicada"}</dd></div>
+                  {review.proposal.dateEvidence.map(({ kind, date, quote }, index) => (
+                    <div key={`${kind}-${index}`}>
+                      <dt className="inline font-semibold">Evidencia de fecha ({kind}): </dt>
+                      <dd className="inline">{date ?? "sin fecha normalizada"} · “{quote}”</dd>
+                    </div>
+                  ))}
                   <div><dt className="inline font-semibold">Confianza propuesta: </dt><dd className="inline">{review.proposal.confidence}</dd></div>
                   <div><dt className="inline font-semibold">Observado: </dt><dd className="inline">{review.proposal.observedAt}</dd></div>
                   <div><dt className="inline font-semibold">Alertas: </dt><dd className="inline">{review.proposal.errorFlags.join(", ") || "ninguna; requiere verificación humana de todos modos"}</dd></div>

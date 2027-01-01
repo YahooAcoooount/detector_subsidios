@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  enabledDiscoverySources,
+  type DiscoveryPermissionStatus,
+  type DiscoverySourceKind,
+} from "./discovery-source-registry";
 
 const cachedSearchTerms = [
   "convocatoria",
@@ -19,6 +24,25 @@ export const opportunityDiscoverySearchTerms = [
   "auxilios educativos",
   "apoyo estudiantil",
   "subsidio de vivienda",
+  "becas universitarias",
+  "auxilios universitarios",
+  "descuentos matrícula",
+  "apoyo educativo",
+  "crédito cooperativo",
+  "auxilio cooperativa",
+  "transferencia hogares",
+  "apoyo familias vulnerables",
+  "subsidio arrendamiento",
+  "mejoramiento vivienda",
+  "capital semilla emprendimiento",
+  "fondo emprender",
+  "apoyo emprendimiento",
+  "programa municipal ayudas",
+  "subsidio alcaldía",
+  "apoyo madres cabeza hogar",
+  "ayuda discapacidad",
+  "incentivo rural",
+  "beca alimentación transporte",
 ] as const;
 const pageSize = 5;
 const maxResponseBytes = 512 * 1024;
@@ -50,6 +74,9 @@ export type OpportunitySourceCandidate = {
   license: "CC BY-SA 4.0" | "CC BY 4.0" | "CC0 1.0" | "No se presume licencia";
   url: string;
   evidenceText: string;
+  retrievedAt: string;
+  sourceKind: DiscoverySourceKind;
+  permissionStatus: DiscoveryPermissionStatus;
   reviewStatus: "metadata-only-human-review-required" | "official-page-human-review-required";
 };
 
@@ -110,15 +137,26 @@ export async function discoverOpportunitySourceCandidates(
     new Promise((resolve) => setTimeout(resolve, milliseconds)),
   cache?: OpportunityDiscoverySearchCache,
 ) {
+  const catalogSource = enabledDiscoverySources.find(
+    (source) => source.id === "datos-gov-co-catalog" && source.sourceKind === "socrata_catalog",
+  );
+  if (!catalogSource) throw new Error("El catálogo Socrata no está habilitado en el registro de fuentes.");
   const candidates = new Map<string, OpportunitySourceCandidate>();
   let skipped = 0;
+  const skippedReasons: Record<string, number> = {};
+  let pagesExtracted = 0;
+
+  const skip = (reason: string) => {
+    skipped += 1;
+    skippedReasons[reason] = (skippedReasons[reason] ?? 0) + 1;
+  };
 
   for (let index = 0; index < opportunityDiscoverySearchTerms.length; index += 1) {
     if (index > 0) await wait(1_000);
     const term = opportunityDiscoverySearchTerms[index];
     // La restricción de la tabla de validadores cubre las siete consultas originales.
     const termCache = index < cachedSearchTerms.length ? cache : undefined;
-    const url = new URL("https://api.us.socrata.com/api/catalog/v1");
+    const url = new URL(catalogSource.url);
     url.search = new URLSearchParams({
       search_context: "datos.gov.co",
       q: term,
@@ -155,6 +193,7 @@ export async function discoverOpportunitySourceCandidates(
     }
 
     const results = searchResponseSchema.parse(await readJsonBody(response)).results;
+    pagesExtracted += 1;
     await termCache?.write(
       term,
       responseValidator(response, "etag") ?? previous?.etag ?? null,
@@ -162,8 +201,16 @@ export async function discoverOpportunitySourceCandidates(
     );
     for (const { resource, metadata } of results) {
       const license = recognizedLicense(metadata.license);
-      if (metadata.domain !== "www.datos.gov.co" || resource.type !== "dataset" || !license) {
-        skipped += 1;
+      if (metadata.domain !== "www.datos.gov.co") {
+        skip("non_allowlisted_domain");
+        continue;
+      }
+      if (resource.type !== "dataset") {
+        skip("not_a_dataset");
+        continue;
+      }
+      if (!license) {
+        skip("license_unverified");
         continue;
       }
       if (
@@ -171,7 +218,7 @@ export async function discoverOpportunitySourceCandidates(
         || sensitiveField.test(resource.name)
         || sensitiveField.test(resource.attribution ?? "")
       ) {
-        skipped += 1;
+        skip("possible_personal_data");
         continue;
       }
       const rawAttribution = resource.attribution?.slice(0, 120) ?? null;
@@ -190,10 +237,20 @@ export async function discoverOpportunitySourceCandidates(
         license,
         url: `https://www.datos.gov.co/d/${resource.id}`,
         evidenceText,
+        retrievedAt: new Date().toISOString(),
+        sourceKind: catalogSource.sourceKind,
+        permissionStatus: catalogSource.permissionStatus,
         reviewStatus: "metadata-only-human-review-required",
       });
     }
   }
 
-  return { candidates: [...candidates.values()], skipped, searches: opportunityDiscoverySearchTerms.length };
+  return {
+    candidates: [...candidates.values()],
+    skipped,
+    skippedReasons,
+    searches: opportunityDiscoverySearchTerms.length,
+    sourcesChecked: opportunityDiscoverySearchTerms.length,
+    pagesExtracted,
+  };
 }

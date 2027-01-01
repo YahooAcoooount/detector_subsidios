@@ -35,6 +35,9 @@ const candidate: OpportunitySourceCandidate = {
     "Cobertura: nacional",
     "Zona horaria: America/Bogota",
   ].join("\n"),
+  retrievedAt: start.toISOString(),
+  sourceKind: "socrata_catalog",
+  permissionStatus: "open_data_license",
   reviewStatus: "metadata-only-human-review-required",
 };
 
@@ -55,6 +58,7 @@ function proposal(source: DiscoverySourceItem = item, observedAt = start): Gemin
     ["requirementsSummary", "ser estudiante"],
     ["benefitType", "beca"],
     ["coverageSummary", "nacional"],
+    ["sourceKind", "Tipo de fuente: socrata_catalog"],
   ];
   return geminiOpportunityProposalSchema.parse({
     name: facts[0][1],
@@ -71,7 +75,14 @@ function proposal(source: DiscoverySourceItem = item, observedAt = start): Gemin
     requirementsSummary: "ser estudiante",
     benefitType: "scholarship",
     coverageSummary: "nacional",
+    region: null,
+    actionUrl: null,
+    sourceKind: source.sourceKind,
     sourceDate: null,
+    dateEvidence: [
+      { kind: "opening", date: "2026-12-01", quote: "Apertura 2026-12-01" },
+      { kind: "closing", date: "2027-03-01", quote: "Cierre 2027-03-01T12:00:00-05:00" },
+    ],
     evidence: facts.map(([field, quote]) => ({ field, quote })),
     observedAt: observedAt.toISOString(),
     confidence: 0.95,
@@ -132,6 +143,7 @@ class MemoryStore implements OpportunityDiscoveryStore {
     stored.proposal = value;
     stored.isComplete = isComplete;
     this.checkpoints.push(`after:${itemKey}`);
+    return "needs_review" as const;
   }
 
   async markItemError(itemKey: string, status: "blocked_quota" | "timed_out" | "invalid_output", errorCode: string) {
@@ -249,6 +261,38 @@ it("persists an incomplete proposal as needs_review when facts lack exact source
   });
 });
 
+it("requires source evidence for optional region and action URL facts", () => {
+  const actionUrl = "https://www.datos.gov.co/d/abcd-1234/postular";
+  const evidencedSource = {
+    ...candidate,
+    evidenceText: `${candidate.evidenceText}\nRegión: Antioquia\nPostulación: ${actionUrl}`,
+  };
+  const evidencedItem = discoverySourceItem(evidencedSource);
+  const evidencedProposal = {
+    ...proposal(evidencedItem),
+    region: "Antioquia",
+    actionUrl,
+    evidence: [
+      ...proposal(evidencedItem).evidence,
+      { field: "region" as const, quote: "Región: Antioquia" },
+      { field: "actionUrl" as const, quote: `Postulación: ${actionUrl}` },
+    ],
+  };
+
+  expect(assessProposal(
+    evidencedProposal,
+    evidencedItem.sourceExcerpt,
+    evidencedItem.sourceUrl,
+    start,
+  ).errorFlags).toEqual([]);
+  expect(assessProposal(
+    { ...evidencedProposal, evidence: evidencedProposal.evidence.filter(({ field }) => field !== "region") },
+    evidencedItem.sourceExcerpt,
+    evidencedItem.sourceUrl,
+    start,
+  ).errorFlags).toContain("unsupported_field");
+});
+
 it("keeps evergreen benefits without invented editions and does not infer an open call from dates", () => {
     const evergreenSource: OpportunitySourceCandidate = {
       id: "renta-joven",
@@ -262,14 +306,17 @@ it("keeps evergreen benefits without invented editions and does not infer an ope
         "Programa de transferencias monetarias condicionadas para educación superior.",
         "Programa nacional permanente desde 2024.",
       ].join("\n"),
+      retrievedAt: start.toISOString(),
+      sourceKind: "official_html",
+      permissionStatus: "facts_and_citations_only",
       reviewStatus: "official-page-human-review-required",
     };
     const evergreenItem = discoverySourceItem(evergreenSource);
     const evergreen = geminiOpportunityProposalSchema.parse({
       name: "Renta Joven",
       entity: "Prosperidad Social",
-      canonicalUrl: evergreenSource.url,
-      directSourceUrl: evergreenSource.url,
+      canonicalUrl: evergreenItem.sourceUrl,
+      directSourceUrl: evergreenItem.sourceUrl,
       candidateClass: "direct_benefit",
       programMode: "evergreen_entitlement",
       applicationStatus: "unknown",
@@ -280,23 +327,28 @@ it("keeps evergreen benefits without invented editions and does not infer an ope
       requirementsSummary: "Educación superior.",
       benefitType: "transfer",
       coverageSummary: "Nacional",
+      region: null,
+      actionUrl: null,
+      sourceKind: "official_html",
       sourceDate: null,
+      dateEvidence: [],
       evidence: [
         { field: "name", quote: "Renta Joven" },
         { field: "entity", quote: "Prosperidad Social" },
-        { field: "canonicalUrl", quote: evergreenSource.url },
-        { field: "directSourceUrl", quote: evergreenSource.url },
+        { field: "canonicalUrl", quote: evergreenItem.sourceUrl },
+        { field: "directSourceUrl", quote: evergreenItem.sourceUrl },
         { field: "candidateClass", quote: "transferencias monetarias condicionadas" },
         { field: "programMode", quote: "Programa nacional permanente desde 2024." },
         { field: "requirementsSummary", quote: "educación superior" },
         { field: "benefitType", quote: "transferencias monetarias condicionadas" },
         { field: "coverageSummary", quote: "Programa nacional permanente desde 2024." },
+        { field: "sourceKind", quote: "Tipo de fuente: official_html" },
       ],
       observedAt: start.toISOString(),
       confidence: 0.9,
       errorFlags: [],
     });
-    expect(assessProposal(evergreen, evergreenItem.sourceExcerpt, evergreenSource.url, start).errorFlags).toEqual([]);
+    expect(assessProposal(evergreen, evergreenItem.sourceExcerpt, evergreenItem.sourceUrl, start).errorFlags).toEqual([]);
 
     const claimedOpen = { ...proposal(), applicationStatus: "confirmed_open" as const };
     expect(assessProposal(claimedOpen, item.sourceExcerpt, item.sourceUrl, start).errorFlags)
@@ -347,6 +399,77 @@ it("keeps evergreen benefits without invented editions and does not infer an ope
     const assessedExpired = assessProposal(expiredProposal, expiredItem.sourceExcerpt, expiredSource.url, start);
     expect(assessedExpired.applicationStatus).toBe("unknown");
     expect(assessedExpired.errorFlags).not.toContain("conflicting_dates");
+  });
+
+  it("classifies institutional cooperative credit while requiring source-kind and date evidence", () => {
+    const source: OpportunitySourceCandidate = {
+      id: "cooprudea-credito-educativo",
+      name: "Crédito Educativo Cooprudea",
+      attribution: "Cooprudea",
+      license: "No se presume licencia",
+      url: "https://cooprudea.coop/creditos/consumo-educativo/",
+      evidenceText: [
+        "Crédito Educativo Cooprudea",
+        "Cooprudea financia matrícula universitaria mediante un crédito reembolsable.",
+        "El crédito está sujeto a evaluación.",
+      ].join("\n"),
+      retrievedAt: start.toISOString(),
+      sourceKind: "official_html",
+      permissionStatus: "facts_and_citations_only",
+      reviewStatus: "official-page-human-review-required",
+    };
+    const sourceItem = discoverySourceItem(source);
+    const creditProposal = geminiOpportunityProposalSchema.parse({
+      name: "Crédito Educativo Cooprudea",
+      entity: "Cooprudea",
+      canonicalUrl: sourceItem.sourceUrl,
+      directSourceUrl: sourceItem.sourceUrl,
+      candidateClass: "direct_benefit",
+      programMode: "evergreen_entitlement",
+      applicationStatus: "unknown",
+      editionIdentifier: null,
+      opensOn: null,
+      closesAt: null,
+      timeZone: null,
+      requirementsSummary: "Sujeto a evaluación.",
+      benefitType: "cooperative_credit",
+      coverageSummary: "Crédito para matrícula universitaria.",
+      region: null,
+      actionUrl: null,
+      sourceKind: "official_html",
+      sourceDate: null,
+      dateEvidence: [],
+      evidence: [
+        { field: "name", quote: "Crédito Educativo Cooprudea" },
+        { field: "entity", quote: "Cooprudea" },
+        { field: "canonicalUrl", quote: sourceItem.sourceUrl },
+        { field: "directSourceUrl", quote: sourceItem.sourceUrl },
+        { field: "candidateClass", quote: "financia matrícula universitaria mediante un crédito reembolsable" },
+        { field: "programMode", quote: "crédito reembolsable" },
+        { field: "requirementsSummary", quote: "El crédito está sujeto a evaluación." },
+        { field: "benefitType", quote: "crédito reembolsable" },
+        { field: "coverageSummary", quote: "financia matrícula universitaria" },
+        { field: "sourceKind", quote: "Tipo de fuente: official_html" },
+      ],
+      observedAt: start.toISOString(),
+      confidence: 0.9,
+      errorFlags: [],
+    });
+
+    expect(assessProposal(
+      creditProposal,
+      sourceItem.sourceExcerpt,
+      sourceItem.sourceUrl,
+      start,
+      sourceItem.sourceKind,
+    ).errorFlags).toEqual([]);
+    expect(assessProposal(
+      { ...creditProposal, sourceKind: "rss" },
+      sourceItem.sourceExcerpt,
+      sourceItem.sourceUrl,
+      start,
+      sourceItem.sourceKind,
+    ).errorFlags).toContain("unsupported_field");
   });
 
 it.each(["generic_service", "news", "award", "unclear"] as const)(
