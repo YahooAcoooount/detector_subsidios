@@ -5,6 +5,81 @@ import {
   type DiscoverySourceKind,
 } from "./discovery-source-registry";
 
+export const opportunityDiscoverySearchCategories = {
+  general: [
+    "convocatoria",
+    "subsidio",
+    "apoyo económico",
+    "estímulos culturales",
+  ],
+  education: [
+    "becas",
+    "formación gratuita",
+    "crédito educativo",
+    "auxilios educativos",
+    "apoyo estudiantil",
+    "becas universitarias",
+    "auxilios universitarios",
+    "descuentos matrícula",
+    "apoyo educativo",
+    "beca alimentación transporte",
+    "formación técnica",
+    "transporte escolar",
+    "transporte estudiantes",
+  ],
+  cooperative_finance: [
+    "crédito cooperativo",
+    "auxilio cooperativa",
+  ],
+  household_support: [
+    "transferencia hogares",
+    "apoyo familias vulnerables",
+    "apoyo madres cabeza hogar",
+    "apoyo madres comunitarias",
+    "seguridad alimentaria",
+    "alimentación escolar",
+  ],
+  housing: [
+    "subsidio de vivienda",
+    "subsidio arrendamiento",
+    "mejoramiento vivienda",
+    "mejoramiento vivienda municipal",
+  ],
+  entrepreneurship: [
+    "cofinanciación productiva",
+    "capital semilla",
+    "capital semilla emprendimiento",
+    "fondo emprender",
+    "apoyo emprendimiento",
+    "emprendimiento mujeres",
+  ],
+  rural_agriculture: [
+    "incentivo a la capitalización",
+    "alivio financiero agropecuario",
+    "incentivo rural",
+    "apoyo rural campesinos",
+  ],
+  municipal_regional: [
+    "programa municipal ayudas",
+    "subsidio alcaldía",
+  ],
+  disability: [
+    "ayuda discapacidad",
+  ],
+  older_adults: [
+    "apoyo adulto mayor",
+  ],
+  victims: [
+    "apoyo víctimas conflicto",
+  ],
+  youth: [
+    "apoyo jóvenes vulnerables",
+  ],
+  essential_services: [
+    "subsidio servicios públicos",
+  ],
+} as const;
+
 const cachedSearchTerms = [
   "convocatoria",
   "becas",
@@ -14,36 +89,20 @@ const cachedSearchTerms = [
   "estímulos culturales",
   "formación gratuita",
 ] as const;
+const searchTermCategories = new Map<string, string[]>();
+for (const [category, terms] of Object.entries(opportunityDiscoverySearchCategories)) {
+  for (const term of terms) {
+    searchTermCategories.set(term, [...(searchTermCategories.get(term) ?? []), category]);
+  }
+}
 
+const cachedSearchTermSet = new Set<string>(cachedSearchTerms);
 export const opportunityDiscoverySearchTerms = [
   ...cachedSearchTerms,
-  "cofinanciación productiva",
-  "incentivo a la capitalización",
-  "alivio financiero agropecuario",
-  "crédito educativo",
-  "auxilios educativos",
-  "apoyo estudiantil",
-  "subsidio de vivienda",
-  "becas universitarias",
-  "auxilios universitarios",
-  "descuentos matrícula",
-  "apoyo educativo",
-  "crédito cooperativo",
-  "auxilio cooperativa",
-  "transferencia hogares",
-  "apoyo familias vulnerables",
-  "subsidio arrendamiento",
-  "mejoramiento vivienda",
-  "capital semilla emprendimiento",
-  "fondo emprender",
-  "apoyo emprendimiento",
-  "programa municipal ayudas",
-  "subsidio alcaldía",
-  "apoyo madres cabeza hogar",
-  "ayuda discapacidad",
-  "incentivo rural",
-  "beca alimentación transporte",
-] as const;
+  ...new Set(Object.values(opportunityDiscoverySearchCategories).flat().filter(
+    (term) => !cachedSearchTermSet.has(term),
+  )),
+] as string[];
 const pageSize = 5;
 const maxResponseBytes = 512 * 1024;
 const maxValidatorLength = 512;
@@ -142,9 +201,11 @@ export async function discoverOpportunitySourceCandidates(
   );
   if (!catalogSource) throw new Error("El catálogo Socrata no está habilitado en el registro de fuentes.");
   const candidates = new Map<string, OpportunitySourceCandidate>();
+  const candidateCategories = new Map<string, Set<string>>();
   let skipped = 0;
   const skippedReasons: Record<string, number> = {};
   let pagesExtracted = 0;
+  const metadataSearchesByCategory: Record<string, number> = {};
 
   const skip = (reason: string) => {
     skipped += 1;
@@ -154,6 +215,10 @@ export async function discoverOpportunitySourceCandidates(
   for (let index = 0; index < opportunityDiscoverySearchTerms.length; index += 1) {
     if (index > 0) await wait(1_000);
     const term = opportunityDiscoverySearchTerms[index];
+    const categories = searchTermCategories.get(term) ?? ["general"];
+    for (const category of categories) {
+      metadataSearchesByCategory[category] = (metadataSearchesByCategory[category] ?? 0) + 1;
+    }
     // La restricción de la tabla de validadores cubre las siete consultas originales.
     const termCache = index < cachedSearchTerms.length ? cache : undefined;
     const url = new URL(catalogSource.url);
@@ -242,6 +307,16 @@ export async function discoverOpportunitySourceCandidates(
         permissionStatus: catalogSource.permissionStatus,
         reviewStatus: "metadata-only-human-review-required",
       });
+      const matchedCategories = candidateCategories.get(resource.id) ?? new Set<string>();
+      for (const category of categories) matchedCategories.add(category);
+      candidateCategories.set(resource.id, matchedCategories);
+    }
+  }
+
+  const metadataCandidatesByCategory: Record<string, number> = {};
+  for (const categories of candidateCategories.values()) {
+    for (const category of categories) {
+      metadataCandidatesByCategory[category] = (metadataCandidatesByCategory[category] ?? 0) + 1;
     }
   }
 
@@ -252,5 +327,7 @@ export async function discoverOpportunitySourceCandidates(
     searches: opportunityDiscoverySearchTerms.length,
     sourcesChecked: opportunityDiscoverySearchTerms.length,
     pagesExtracted,
+    metadataSearchesByCategory,
+    metadataCandidatesByCategory,
   };
 }

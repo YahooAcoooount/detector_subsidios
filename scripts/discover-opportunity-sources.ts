@@ -1,7 +1,13 @@
 import { discoverOpportunitySourceCandidates } from "../src/services/sources/opportunity-discovery";
 
 async function main() {
-  const { candidates, skipped, searches } = await discoverOpportunitySourceCandidates();
+  const {
+    candidates,
+    skipped,
+    searches,
+    metadataSearchesByCategory,
+    metadataCandidatesByCategory,
+  } = await discoverOpportunitySourceCandidates();
   console.log("Catálogo Socrata · solo metadatos públicos; no consulta filas de datos ni verifica convocatorias.");
   console.log("Cada resultado requiere revisión humana de la edición, fechas, requisitos, licencia y ausencia de PII.");
   console.log("ID\tNombre\tEntidad\tLicencia\tURL oficial");
@@ -15,6 +21,8 @@ async function main() {
     ].join("\t"));
   }
   console.log(`Búsquedas: ${searches}; datasets con licencia reconocida y sin indicadores de PII: ${candidates.length}; omitidos: ${skipped}.`);
+  console.log(`Búsquedas de metadatos por categoría: ${JSON.stringify(metadataSearchesByCategory)}.`);
+  console.log(`Datasets candidatos deduplicados por categoría: ${JSON.stringify(metadataCandidatesByCategory)}.`);
 }
 
 main().catch((error: unknown) => {

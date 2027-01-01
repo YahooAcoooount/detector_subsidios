@@ -35,6 +35,8 @@ async function main() {
           sourcesChecked: officialPages.sourcesChecked + socrata.sourcesChecked,
           pagesExtracted: officialPages.pagesExtracted + socrata.pagesExtracted,
           skippedReasons,
+          metadataSearchesByCategory: socrata.metadataSearchesByCategory,
+          metadataCandidatesByCategory: socrata.metadataCandidatesByCategory,
         },
       };
     },
