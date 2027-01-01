@@ -1,5 +1,14 @@
 # Progreso
 
+## 1 de enero de 2027 · Salud de fuentes y priorización de revisión
+
+- Base final de la rama: `f7d23e00da3f3049b283d3b3992d9dc935230158` (`main`). La rama comenzó sobre `24f4ede4c8119dbe944f46586ea1b839cd29e366`; el PR #141 se integró remotamente a mitad del trabajo y se rebasó esta rama sobre el nuevo `main` sin que esta sesión lo fusionara. El commit de implementación probado y HEAD al abrir el PR #142 fue `c69d9673da5ba1905a2a8241c17a462409b46d45`; rama `crazyturtleseven-arch-automated-aid-candidate-pipeline`, fork `crazyturtleseven-arch/detector_subsidios`.
+- El PR [#142](https://github.com/YahooAcoooount/detector_subsidios/pull/142) está abierto contra `main`. El check Vercel falla por autorización en este PR y en el PR #141; no se cambió de cuenta. El PR #141 se fusionó el 1 de enero a las 21:22 UTC (merge `f7d23e00...`) por una acción remota durante la tarea; no fue fusionado desde esta sesión.
+- La salida del job informa por cada una de las 15 fuentes consultas, páginas, candidatos, errores, estado y próximo paso; diferencia 4 fuentes habilitadas, 9 con autorización pendiente y 2 APIs históricas. Socrata HTTP 401/403/429 detiene el job sin reintentos, marca bloqueo y no imprime cuerpos de respuesta. No se agregaron términos a las 46 consultas categorizadas existentes. `/fuentes/revision` prioriza hasta tres propuestas con evidencia completa y luego las más antiguas; sigue siendo revisión humana y no modifica estados ni catálogo. El crédito Cooprudea se mantiene como crédito reembolsable, no subsidio.
+- Conteos de esta entrega: **0** altas nuevas de catálogo, **0** candidatos nuevos generados o persistidos (no se ejecutaron fuentes, Gemini ni base de datos). El total dinámico de la cola de base de datos no se midió. El contenido curado público que ya está en código conserva **2** candidatos evergreen de Prosperidad Social y **7** pistas oficiales para confirmar, incluidas las cuatro becas ICETEX; siguen sin promoverse.
+- Validación tras rebasar sobre `main`: descubrimiento 47/47; `npm run lint`, `npm run typecheck` y `npm run build` pasan. La línea base `tests/unit/transferencias-page.test.tsx` sigue con 2 fallas de 4 pruebas (texto ICR vencido y orientación Cooprudea no presente en esa página); no se modificaron esa página ni sus pruebas.
+- No hubo llamadas en vivo a fuentes o Gemini, conexión/consulta de base remota, migraciones remotas, despliegue ni publicación de oportunidades.
+
 ## 1 de enero de 2027 · Cobertura categorizada del descubrimiento
 
 - Base exacta: `24f4ede4c8119dbe944f46586ea1b839cd29e366` (`origin/main`, incluye el merge del PR #140). Rama aislada de continuación: `crazyturtleseven-arch-broaden-aid-discovery`; el worktree estaba limpio al iniciar.
