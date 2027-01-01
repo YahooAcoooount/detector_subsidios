@@ -291,29 +291,53 @@ export async function discoverOfficialPageCandidates(
 ) {
   const read = createOfficialPageReader(request, wait);
   const candidates: OpportunitySourceCandidate[] = [];
+  const sourceFailures: Array<{ sourceId: string; errorCode: string }> = [];
+  let pagesExtracted = 0;
+  const errorCode = (error: unknown) => {
+    if (!(error instanceof Error)) return "OFFICIAL_PAGE_FETCH_FAILED";
+    const httpStatus = error.message.match(/respondió HTTP (\d+)/)?.[1];
+    if (httpStatus) return `OFFICIAL_PAGE_HTTP_${httpStatus}`;
+    if (error.message.startsWith("Robots.txt no permite")) return "OFFICIAL_PAGE_BLOCKED_BY_ROBOTS";
+    if (error.message.includes("supera el tamaño máximo")) return "OFFICIAL_PAGE_RESPONSE_TOO_LARGE";
+    if (error.message.includes("Tipo de contenido no admitido")) return "OFFICIAL_PAGE_UNSUPPORTED_CONTENT_TYPE";
+    if (error.message.includes("no contiene texto legible")) return "OFFICIAL_PAGE_EMPTY_TEXT";
+    if (error.name === "TimeoutError") return "OFFICIAL_PAGE_TIMEOUT";
+    return "OFFICIAL_PAGE_FETCH_FAILED";
+  };
+
   for (const source of officialPageSources) {
-    const html = await read(source.url);
-    const page = extractReadableOfficialPage(html);
-    if (!page.text) throw new Error(`La página oficial ${source.id} no contiene texto legible.`);
-    const evidenceText = [
-      page.title ? `Título de la página: ${page.title}` : `Programa: ${source.name}`,
-      page.sourceDate ? `Fecha publicada en la página: ${page.sourceDate}` : null,
-      page.text,
-      `URL oficial: ${source.url}`,
-    ].filter((line): line is string => line !== null).join("\n");
-    candidates.push({
-      id: source.id,
-      name: source.name,
-      attribution: source.institution,
-      license: "No se presume licencia",
-      url: source.url,
-      evidenceText,
-      retrievedAt: new Date().toISOString(),
-      sourceKind: "official_html",
-      permissionStatus: source.permissionStatus,
-      reviewStatus: "official-page-human-review-required",
-    });
+    try {
+      const html = await read(source.url);
+      const page = extractReadableOfficialPage(html);
+      if (!page.text) throw new Error(`La página oficial ${source.id} no contiene texto legible.`);
+      const evidenceText = [
+        page.title ? `Título de la página: ${page.title}` : `Programa: ${source.name}`,
+        page.sourceDate ? `Fecha publicada en la página: ${page.sourceDate}` : null,
+        page.text,
+        `URL oficial: ${source.url}`,
+      ].filter((line): line is string => line !== null).join("\n");
+      candidates.push({
+        id: source.id,
+        name: source.name,
+        attribution: source.institution,
+        license: "No se presume licencia",
+        url: source.url,
+        evidenceText,
+        retrievedAt: new Date().toISOString(),
+        sourceKind: "official_html",
+        permissionStatus: source.permissionStatus,
+        reviewStatus: "official-page-human-review-required",
+      });
+      pagesExtracted += 1;
+    } catch (error) {
+      sourceFailures.push({ sourceId: source.id, errorCode: errorCode(error) });
+    }
   }
 
-  return candidates;
+  return {
+    candidates,
+    sourcesChecked: officialPageSources.length,
+    pagesExtracted,
+    sourceFailures,
+  };
 }
