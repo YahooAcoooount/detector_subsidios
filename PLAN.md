@@ -4,16 +4,16 @@ Propuesta para aprobación · 25 de noviembre de 2026
 
 ## Cola activa
 
-Actualizada el 16 de diciembre de 2026. Continuación local sobre `main` desde `90d20e7`; el incremento de acceso a la guía y la documentación del ICR ya están en commits locales. El push lo hará el usuario. Esto no representa publicación ni verificación de producción. Revisa [PROGRESS.md](PROGRESS.md) para el estado y las comprobaciones pendientes.
+Actualizada el 1 de enero de 2027. El descubrimiento amplio del PR #139 ya está integrado en `main` (base `4aaf346`). Esta continuación trabaja en una rama aislada y no modifica producción. Revisa [PROGRESS.md](PROGRESS.md) para el detalle de cambios, comprobaciones y bloqueos.
 
 | Orden | Estado | Tarea | Resultado verificable |
 | --- | --- | --- | --- |
-| 1 | Pendiente en producción | Comprobar el lote curado de ICETEX y Campo Milagro Sucre. | El flujo **Publicar catálogo curado** termina correctamente y las doce fichas esperadas pasan el chequeo público. Consulta el [procedimiento y la lista de fichas](docs/CATALOG_GROWTH.md#publicar-un-lote-curado). |
-| 2 | Circular y destinos documentados; disponibilidad por confirmar | FINAGRO. Contrastar la Circular 140 con disponibilidad de recursos y destinos admitidos. | La Circular 140 abre la Bolsa 1 ICR Nacional para siete destinos y fija recepción hasta agotar recursos o el 30 de diciembre de 2026. El saldo actual no está confirmado; no presentar como abierta ni añadir una edición sin evidencia de disponibilidad. |
-| 3 | En progreso | Completar el primer lote de nuevas oportunidades. | La revisión de los ocho enlaces iniciales de ICETEX terminó con siete fichas curadas y una edición cerrada. El inventario rural local ahora agrupa señales textuales de apertura, cierre y modificación por enlace; falta revisar manualmente las circulares y avisos, confirmar evidencia por edición y registrar duplicados y pendientes. Las señales no son estados confirmados. |
-| 4 | Implementado localmente; pruebas pendientes | Hacer visibles los apoyos de la guía desde el directorio. | El directorio enlaza a una guía con búsqueda, filtros de tema y territorio, y etiquetas que no presentan su orientación como inscripción abierta. Pendientes pruebas locales y revisión antes de considerar cerrado el incremento. |
+| 1 | PR #140 abierto desde el fork autorizado; sin fusionar | Aislar fallos por página oficial en el descubrimiento programado. | 32/32 pruebas enfocadas y lint pasan; robots/HTTP fallidos quedan contados por fuente y no cancelan páginas sanas. La suite completa mantiene dos fallas conocidas en `transferencias-page.test.tsx`; tipo/build pendientes por restore incompleto. Ver [PROGRESS.md](PROGRESS.md). |
+| 2 | Pendiente en entorno autorizado | Aplicar migraciones `0019`–`0022` y verificar la primera ejecución programada. | La comprobación de migraciones pasa en la base aprobada; el job registra métricas reales. No ejecutar hasta confirmar la base y los secretos de Actions. |
+| 3 | Pendiente · sujeto a permiso | Ampliar fuentes automáticas de universidades, cooperativas y portales territoriales. | Activar una fuente solo con términos de automatización/reutilización documentados. Las fuentes con autorización pendiente y los datasets históricos siguen deshabilitados como oportunidades. |
+| 4 | Pendiente · revisión humana | Convertir candidatos verificados en fichas del catálogo. | Cada alta tiene una edición o condición evergreen confirmada, citas y duplicados revisados; jamás publicar directamente desde Gemini o fechas inferidas. |
 
-Las lecturas de fuentes y las pruebas locales usan el entorno actual. La carga en producción requiere verificar la base de destino. Registra cualquier credencial nueva antes de integrarla y avisa al responsable del despliegue.
+La corrida local de descubrimiento no se ejecutó contra fuentes reales, Gemini ni una base remota. Ver [PROGRESS.md](PROGRESS.md) para las comprobaciones de esta rama. Cualquier ejecución con credenciales o carga en producción requiere verificar el destino autorizado.
 
 ## Objetivo y alcance
 

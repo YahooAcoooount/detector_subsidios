@@ -19,6 +19,10 @@ async function main() {
       const officialPages = await discoverOfficialPageCandidates();
       const socrata = await discoverOpportunitySourceCandidates(fetch, undefined, store.searchCache);
       const skippedReasons = { ...socrata.skippedReasons };
+      for (const failure of officialPages.sourceFailures) {
+        const key = `official_source_${failure.sourceId}_${failure.errorCode.toLowerCase()}`;
+        skippedReasons[key] = (skippedReasons[key] ?? 0) + 1;
+      }
       const permissionRequired = discoverySourceRegistry.filter(
         (source) => !source.enabled && source.permissionStatus === "permission_required",
       ).length;
@@ -26,10 +30,10 @@ async function main() {
         skippedReasons.permission_required_not_fetched = permissionRequired;
       }
       return {
-        candidates: [...officialPages, ...socrata.candidates],
+        candidates: [...officialPages.candidates, ...socrata.candidates],
         metrics: {
-          sourcesChecked: officialPages.length + socrata.sourcesChecked,
-          pagesExtracted: officialPages.length + socrata.pagesExtracted,
+          sourcesChecked: officialPages.sourcesChecked + socrata.sourcesChecked,
+          pagesExtracted: officialPages.pagesExtracted + socrata.pagesExtracted,
           skippedReasons,
         },
       };

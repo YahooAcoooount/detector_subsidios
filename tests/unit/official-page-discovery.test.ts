@@ -75,7 +75,7 @@ it("ignores invalid published dates instead of normalizing them", () => {
 it("paces direct page requests and refuses paths disallowed by robots.txt", async () => {
   const requests: string[] = [];
   const delays: number[] = [];
-  const candidates = await discoverOfficialPageCandidates(
+  const { candidates, sourcesChecked, pagesExtracted, sourceFailures } = await discoverOfficialPageCandidates(
     async (input) => {
       const url = new URL(String(input));
       requests.push(url.href);
@@ -107,6 +107,9 @@ it("paces direct page requests and refuses paths disallowed by robots.txt", asyn
   expect(candidates.map(({ id }) => id)).toEqual([
     "renta-ciudadana", "renta-joven", "cooprudea-credito-educativo",
   ]);
+  expect(sourcesChecked).toBe(3);
+  expect(pagesExtracted).toBe(3);
+  expect(sourceFailures).toEqual([]);
   expect(requests).toHaveLength(5);
   expect(delays).toEqual([1_000, 1_000, 1_000, 10_000]);
   expect(candidates[1].license).toBe("No se presume licencia");
@@ -119,7 +122,7 @@ it("paces direct page requests and refuses paths disallowed by robots.txt", asyn
   expect(candidates[2].evidenceText).toContain("Financia tu matrícula o la de tu familia.");
 
   let pageRequests = 0;
-  await expect(discoverOfficialPageCandidates(async (input) => {
+  const restricted = await discoverOfficialPageCandidates(async (input) => {
     const url = new URL(String(input));
     if (url.pathname === "/robots.txt") {
       return new Response("User-agent: *\nDisallow: /sgpp/transferencias/\n", {
@@ -128,8 +131,36 @@ it("paces direct page requests and refuses paths disallowed by robots.txt", asyn
     }
     pageRequests += 1;
     return new Response(rentaJovenFixture, { headers: { "content-type": "text/html" } });
-  }, async () => undefined)).rejects.toThrow("Robots.txt no permite");
-  expect(pageRequests).toBe(0);
+  }, async () => undefined);
+  expect(pageRequests).toBe(1);
+  expect(restricted.candidates.map(({ id }) => id)).toEqual(["cooprudea-credito-educativo"]);
+  expect(restricted.sourceFailures).toEqual([
+    { sourceId: "renta-ciudadana", errorCode: "OFFICIAL_PAGE_BLOCKED_BY_ROBOTS" },
+    { sourceId: "renta-joven", errorCode: "OFFICIAL_PAGE_BLOCKED_BY_ROBOTS" },
+  ]);
+});
+
+it("keeps other official pages when one source returns an HTTP error and reports the failure", async () => {
+  const result = await discoverOfficialPageCandidates(async (input) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") {
+      return new Response("User-agent: *\nDisallow:\n", { headers: { "content-type": "text/plain" } });
+    }
+    if (url.pathname.includes("renta-ciudadana")) {
+      return new Response(null, { status: 503 });
+    }
+    return new Response("<html><title>Apoyo oficial</title><main><p>Programa de ayuda.</p></main></html>", {
+      headers: { "content-type": "text/html" },
+    });
+  }, async () => undefined);
+
+  expect(result.candidates.map(({ id }) => id)).toEqual([
+    "renta-joven", "cooprudea-credito-educativo",
+  ]);
+  expect(result.pagesExtracted).toBe(2);
+  expect(result.sourceFailures).toEqual([
+    { sourceId: "renta-ciudadana", errorCode: "OFFICIAL_PAGE_HTTP_503" },
+  ]);
 });
 
 it("keeps evergreen benefits in a human-review queue and deduplicates canonical program/edition IDs", () => {
