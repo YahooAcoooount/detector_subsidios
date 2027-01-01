@@ -7,7 +7,7 @@
 - Este incremento no ejecutó descubrimiento real: 0 altas de catálogo y 0 candidatos nuevos. No se llamó a Gemini, no se conectó a una base remota, no se aplicaron migraciones ni se desplegó.
 - Validación: 32/32 pruebas enfocadas de descubrimiento pasaron; ESLint (`node node_modules/eslint/bin/eslint.js .`) y `git diff --check` pasaron. La suite unitaria completa registró 169/171: fallaron únicamente dos aserciones existentes en `tests/unit/transferencias-page.test.tsx` (texto esperado de orientación ICR y Crédito Educativo Cooprudea); las mismas dos fallas ya se documentaron al integrar el PR #139. No se modificaron esa página ni sus pruebas.
 - El typecheck y el build quedan pendientes: el restore de `npm ci` no completó y el árbol local de Next está incompleto (`next/types.d.ts` ausente); por eso no se toma el fallo de tipos generado en ese árbol como resultado del código. No se ejecutó el preflight de migraciones porque no se configuró conexión.
-- Estado de PR de esta continuación: pendiente de crear y verificar bajo @crazyturtleseven-arch. No crear ni publicar cambios de catálogo/producción desde esta rama.
+- El commit local `bcf9192c5db1ff712c1ea020fbe7fcd26d81ce51` conserva el código y la trazabilidad. `gh api user` confirmó @crazyturtleseven-arch, pero `git push` fue rechazado con HTTP 403: “Permission to YahooAcoooount/detector_subsidios.git denied to crazyturtleseven-arch.” No se publicó la rama ni se creó PR; no se intentó otra identidad. El permiso de escritura de esa cuenta es el único bloqueo para entregar el PR.
 
 ## 17 de diciembre de 2026 · Vencimiento del texto ICR (local, sin commit)
 
