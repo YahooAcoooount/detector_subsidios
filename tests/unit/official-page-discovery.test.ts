@@ -156,6 +156,9 @@ it("keeps one discovery identity per official program page when its text changes
     license: "No se presume licencia" as const,
     url: "https://prosperidadsocial.gov.co/sgpp/transferencias/renta-joven/",
     evidenceText: "Programa de transferencias para educación.",
+    retrievedAt: "2026-12-08T13:00:00.000Z",
+    sourceKind: "official_html" as const,
+    permissionStatus: "facts_and_citations_only" as const,
     reviewStatus: "official-page-human-review-required" as const,
   };
   const firstItem = discoverySourceItem(first);

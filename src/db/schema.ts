@@ -366,6 +366,9 @@ export const opportunityDiscoveryItems = pgTable("opportunity_discovery_items", 
   title: text("title").notNull(),
   license: text("license").notNull(),
   sourceExcerpt: text("source_excerpt").notNull(),
+  retrievedAt: timestamp("retrieved_at", { withTimezone: true }).notNull(),
+  sourceKind: text("source_kind").notNull(),
+  permissionStatus: text("permission_status").notNull(),
   status: opportunityDiscoveryItemStatus("status").notNull().default("pending"),
   proposal: jsonb("proposal").$type<Record<string, unknown> | null>(),
   editionIdentifier: text("edition_identifier"),
@@ -381,17 +384,28 @@ export const opportunityDiscoveryItems = pgTable("opportunity_discovery_items", 
     .on(table.sourceUrl, table.editionIdentifier)
     .where(sql`${table.editionIdentifier} is not null`),
   index("opportunity_discovery_items_review_idx").on(table.status, table.updatedAt),
+  index("opportunity_discovery_items_edition_idx").on(table.editionIdentifier, table.id),
   check("opportunity_discovery_items_key", sql`${table.sourceItemKey} ~ '^[0-9a-f]{64}$'`),
   check("opportunity_discovery_items_source_key", sql`${table.sourceKey} ~ '^[a-z0-9][a-z0-9-]{0,39}$'`),
   check("opportunity_discovery_items_source_url", sql`
     left(${table.sourceUrl}, 8) = 'https://'
-    and split_part(${table.sourceUrl}, '/', 3) in ('www.datos.gov.co', 'prosperidadsocial.gov.co')
+    AND split_part(${table.sourceUrl}, '/', 3) in (
+      'www.datos.gov.co', 'prosperidadsocial.gov.co', 'cooprudea.coop'
+    )
     and position('@' in split_part(${table.sourceUrl}, '/', 3)) = 0
   `),
   check("opportunity_discovery_items_metadata", sql`
     length(trim(${table.title})) between 1 and 200
     and length(trim(${table.license})) between 1 and 40
     and length(${table.sourceExcerpt}) <= 2000
+  `),
+  check("opportunity_discovery_items_source_kind", sql`
+    ${table.sourceKind} in ('official_html', 'socrata_catalog', 'public_api', 'rss', 'atom', 'sitemap')
+  `),
+  check("opportunity_discovery_items_permission_status", sql`
+    ${table.permissionStatus} in (
+      'open_data_license', 'facts_and_citations_only', 'permission_required'
+    )
   `),
   check("opportunity_discovery_items_status", sql`
     (${table.status} = 'pending' and ${table.proposal} is null and ${table.errorCode} is null)

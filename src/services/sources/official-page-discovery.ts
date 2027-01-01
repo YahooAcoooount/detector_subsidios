@@ -1,4 +1,5 @@
 import type { OpportunitySourceCandidate } from "./opportunity-discovery";
+import { enabledDiscoverySources } from "./discovery-source-registry";
 
 const maxPageBytes = 512 * 1024;
 const maxRobotsBytes = 64 * 1024;
@@ -7,23 +8,15 @@ const minimumRequestDelayMs = 1_000;
 const allowedHosts = new Set(["prosperidadsocial.gov.co", "web.icetex.gov.co", "www.ant.gov.co", "www.finagro.com.co", "cooprudea.coop"]);
 const icetexListingUrl = "https://web.icetex.gov.co/becas/becas-para-estudios-en-el-exterior/becas-vigentes";
 
-export const officialPageSources = [
-  {
-    id: "renta-ciudadana",
-    name: "Renta Ciudadana",
-    url: "https://prosperidadsocial.gov.co/sgpp/transferencias/renta-ciudadana/",
-  },
-  {
-    id: "renta-joven",
-    name: "Renta Joven",
-    url: "https://prosperidadsocial.gov.co/sgpp/transferencias/renta-joven/",
-  },
-  {
-    id: "cooprudea-credito-educativo",
-    name: "Crédito Educativo Cooprudea",
-    url: "https://cooprudea.coop/creditos/consumo-educativo/",
-  },
-] as const;
+export const officialPageSources = enabledDiscoverySources
+  .filter((source) => source.sourceKind === "official_html")
+  .map((source) => ({
+    id: source.id,
+    name: source.name,
+    url: source.url,
+    institution: source.institution,
+    permissionStatus: source.permissionStatus,
+  }));
 
 type RobotsRule = { allow: boolean; pattern: string };
 type RobotsPolicy = { rules: RobotsRule[]; crawlDelayMs: number };
@@ -311,10 +304,13 @@ export async function discoverOfficialPageCandidates(
     candidates.push({
       id: source.id,
       name: source.name,
-      attribution: "Prosperidad Social",
+      attribution: source.institution,
       license: "No se presume licencia",
       url: source.url,
       evidenceText,
+      retrievedAt: new Date().toISOString(),
+      sourceKind: "official_html",
+      permissionStatus: source.permissionStatus,
       reviewStatus: "official-page-human-review-required",
     });
   }
