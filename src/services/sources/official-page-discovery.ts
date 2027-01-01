@@ -4,7 +4,7 @@ const maxPageBytes = 512 * 1024;
 const maxRobotsBytes = 64 * 1024;
 const maxExcerptLength = 2_000;
 const minimumRequestDelayMs = 1_000;
-const allowedHosts = new Set(["prosperidadsocial.gov.co", "web.icetex.gov.co", "www.ant.gov.co", "www.finagro.com.co"]);
+const allowedHosts = new Set(["prosperidadsocial.gov.co", "web.icetex.gov.co", "www.ant.gov.co", "www.finagro.com.co", "cooprudea.coop"]);
 const icetexListingUrl = "https://web.icetex.gov.co/becas/becas-para-estudios-en-el-exterior/becas-vigentes";
 
 export const officialPageSources = [
@@ -17,6 +17,11 @@ export const officialPageSources = [
     id: "renta-joven",
     name: "Renta Joven",
     url: "https://prosperidadsocial.gov.co/sgpp/transferencias/renta-joven/",
+  },
+  {
+    id: "cooprudea-credito-educativo",
+    name: "Crédito Educativo Cooprudea",
+    url: "https://cooprudea.coop/creditos/consumo-educativo/",
   },
 ] as const;
 

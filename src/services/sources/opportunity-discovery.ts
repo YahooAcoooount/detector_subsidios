@@ -15,6 +15,10 @@ export const opportunityDiscoverySearchTerms = [
   "cofinanciación productiva",
   "incentivo a la capitalización",
   "alivio financiero agropecuario",
+  "crédito educativo",
+  "auxilios educativos",
+  "apoyo estudiantil",
+  "subsidio de vivienda",
 ] as const;
 const pageSize = 5;
 const maxResponseBytes = 512 * 1024;
