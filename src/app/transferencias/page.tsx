@@ -50,6 +50,15 @@ const programs = [
     url: "https://prosperidadsocial.gov.co/sgpp/transferencias/renta-joven/",
   },
   {
+    name: "Crédito Educativo de Cooprudea (no es subsidio)",
+    topic: "educacion",
+    entity: "Cooperativa de Profesores de la Universidad de Antioquia (Cooprudea)",
+    audience: "Requiere asociarse y cumplir la aprobación de ingreso y de crédito. Ser estudiante de posgrado o del último nivel de pregrado de una IES colombiana —incluida la UdeA— es una de las vías para solicitar asociación; no aplica automáticamente a todo estudiante.",
+    access: "Es financiación reembolsable y cubre solo matrícula. La fuente ofrece un cupo de hasta 50 SMMLV a 60 meses o un crédito de única vez de hasta 400 SMMLV a 72 meses. Requiere asociación aprobada y evaluación de crédito; asociarse implica aportes sociales obligatorios, cuyo valor vigente debes consultar. La postulación no tiene una ventana publicada; confirma condiciones y disponibilidad directamente.",
+    url: "https://cooprudea.coop/creditos/consumo-educativo/",
+    membershipUrl: "https://cooprudea.coop/asociate/",
+  },
+  {
     name: "Puedo Estudiar (gratuidad en la matrícula)",
     topic: "educacion",
     entity: "Ministerio de Educación Nacional",
@@ -341,6 +350,11 @@ export default async function Page({ searchParams }: {
                 <p className="mt-2">{program.audience}</p>
                 <p className="my-2">{program.access}</p>
                 <OfficialSourceLink href={program.url} className="font-semibold text-[var(--green)] underline">Consultar {program.name}</OfficialSourceLink>
+                {"membershipUrl" in program && (
+                  <OfficialSourceLink href={program.membershipUrl} className="mt-2 font-semibold text-[var(--green)] underline">
+                    Consultar requisitos de asociación a Cooprudea
+                  </OfficialSourceLink>
+                )}
                 {"availabilityUrl" in program && (
                   <OfficialSourceLink href={program.availabilityUrl} className="mt-2 font-semibold text-[var(--green)] underline">
                     Consultar disponibilidad de recursos del ICR

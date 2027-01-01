@@ -80,9 +80,20 @@ it("paces direct page requests and refuses paths disallowed by robots.txt", asyn
       const url = new URL(String(input));
       requests.push(url.href);
       if (url.pathname === "/robots.txt") {
+        if (url.hostname === "cooprudea.coop") {
+          return new Response("User-agent: *\nCrawl-delay: 10\n", {
+            headers: { "content-type": "text/plain" },
+          });
+        }
         return new Response("User-agent: *\nDisallow: /wp-admin/\n", {
           headers: { "content-type": "text/plain" },
         });
+      }
+      if (url.hostname === "cooprudea.coop") {
+        return new Response(
+          "<html><title>Crédito Educativo Cooprudea</title><main><p>Financia tu matrícula o la de tu familia.</p></main></html>",
+          { headers: { "content-type": "text/html" } },
+        );
       }
       return new Response(url.pathname.endsWith("/renta-joven/")
         ? rentaJovenFixture
@@ -93,11 +104,19 @@ it("paces direct page requests and refuses paths disallowed by robots.txt", asyn
     async (milliseconds) => { delays.push(milliseconds); },
   );
 
-  expect(candidates.map(({ id }) => id)).toEqual(["renta-ciudadana", "renta-joven"]);
-  expect(requests).toHaveLength(3);
-  expect(delays).toEqual([1_000, 1_000]);
+  expect(candidates.map(({ id }) => id)).toEqual([
+    "renta-ciudadana", "renta-joven", "cooprudea-credito-educativo",
+  ]);
+  expect(requests).toHaveLength(5);
+  expect(delays).toEqual([1_000, 1_000, 1_000, 10_000]);
   expect(candidates[1].license).toBe("No se presume licencia");
   expect(candidates[1].evidenceText).toContain("transferencias monetarias condicionadas");
+  expect(candidates[2]).toMatchObject({
+    url: "https://cooprudea.coop/creditos/consumo-educativo/",
+    license: "No se presume licencia",
+    reviewStatus: "official-page-human-review-required",
+  });
+  expect(candidates[2].evidenceText).toContain("Financia tu matrícula o la de tu familia.");
 
   let pageRequests = 0;
   await expect(discoverOfficialPageCandidates(async (input) => {
