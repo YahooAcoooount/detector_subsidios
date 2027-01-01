@@ -242,6 +242,34 @@ it("enforces the 14-day gate and never processes a completed review item twice",
   expect(calls).toBe(1);
 });
 
+it("reports discovery coverage and classified benefit types separately", async () => {
+  const store = new MemoryStore();
+  const result = await runGeminiOpportunityDiscovery(store, options({
+    discover: async () => ({
+      candidates: [candidate],
+      metrics: {
+        sourcesChecked: 16,
+        pagesExtracted: 3,
+        skippedReasons: {},
+        metadataSearchesByCategory: { education: 12, housing: 4 },
+        metadataCandidatesByCategory: { education: 2, housing: 1 },
+      },
+    }),
+  }));
+
+  expect(result).toMatchObject({
+    status: "completed",
+    sourcesChecked: 16,
+    pagesExtracted: 3,
+    candidatesFound: 1,
+    metadataSearchesByCategory: { education: 12, housing: 4 },
+    metadataCandidatesByCategory: { education: 2, housing: 1 },
+    candidatesClassifiedByBenefitType: { scholarship: 1 },
+    candidatesAwaitingHumanReview: 1,
+    candidatesPublished: 0,
+  });
+});
+
 it("persists an incomplete proposal as needs_review when facts lack exact source evidence", async () => {
   const store = new MemoryStore();
   const unsupported = {

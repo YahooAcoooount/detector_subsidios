@@ -162,6 +162,8 @@ export type DiscoveryBatchMetrics = {
   sourcesChecked: number;
   pagesExtracted: number;
   skippedReasons: Record<string, number>;
+  metadataSearchesByCategory: Record<string, number>;
+  metadataCandidatesByCategory: Record<string, number>;
 };
 
 export type DiscoveryBatch = {
@@ -555,6 +557,9 @@ export async function runGeminiOpportunityDiscovery(
       candidatesReviewedByHuman: 0,
       candidatesPublished: 0,
       skippedReasons: {},
+      metadataSearchesByCategory: {},
+      metadataCandidatesByCategory: {},
+      candidatesClassifiedByBenefitType: {},
       officialCitationCoverage: null,
     };
   }
@@ -569,6 +574,9 @@ export async function runGeminiOpportunityDiscovery(
   let sourcesChecked = 0;
   let pagesExtracted = 0;
   const skippedReasons: Record<string, number> = {};
+  const metadataSearchesByCategory: Record<string, number> = {};
+  const metadataCandidatesByCategory: Record<string, number> = {};
+  const candidatesClassifiedByBenefitType: Record<string, number> = {};
   let citationCount = 0;
   let citedCount = 0;
 
@@ -579,6 +587,8 @@ export async function runGeminiOpportunityDiscovery(
       sourcesChecked = discovery.metrics.sourcesChecked;
       pagesExtracted = discovery.metrics.pagesExtracted;
       Object.assign(skippedReasons, discovery.metrics.skippedReasons);
+      Object.assign(metadataSearchesByCategory, discovery.metrics.metadataSearchesByCategory);
+      Object.assign(metadataCandidatesByCategory, discovery.metrics.metadataCandidatesByCategory);
     }
     candidatesFound = candidates.length;
     const items = deduplicateDiscoveryItems(candidates.map(discoverySourceItem))
@@ -605,6 +615,9 @@ export async function runGeminiOpportunityDiscovery(
         const complete = assessedProposal.errorFlags.length === 0;
         const saveOutcome = await store.saveProposal(item.key, assessedProposal, complete, now());
         if (saveOutcome === "needs_review") awaitingHumanReview += 1;
+        const benefitType = assessedProposal.benefitType ?? "unknown";
+        candidatesClassifiedByBenefitType[benefitType] =
+          (candidatesClassifiedByBenefitType[benefitType] ?? 0) + 1;
         processed += 1;
         if (!complete) incomplete += 1;
       } catch (error) {
@@ -642,6 +655,9 @@ export async function runGeminiOpportunityDiscovery(
     candidatesReviewedByHuman: 0,
     candidatesPublished: 0,
     skippedReasons,
+    metadataSearchesByCategory,
+    metadataCandidatesByCategory,
+    candidatesClassifiedByBenefitType,
     officialCitationCoverage: citationCount === 0 ? null : citedCount / citationCount,
   };
 }

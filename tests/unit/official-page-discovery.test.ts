@@ -173,10 +173,25 @@ it("keeps evergreen benefits in a human-review queue and deduplicates canonical 
     ["evergreen_entitlement", "unknown"],
   ]);
   expect(removeCandidatesAlreadyInDiscoveryQueue(unique, [unique[0].sourceUrl])).toEqual([unique[1]]);
-  expect(officialProgramLeads).toHaveLength(3);
+  expect(officialProgramLeads).toHaveLength(7);
   expect(officialProgramLeads.map(({ relatedCatalogKey }) => relatedCatalogKey)).toContain(
     "icetex-pregrado-ies-publicas:2027-1",
   );
+});
+
+it("keeps four current ICETEX calls as dated review leads pending direct application-link checks", () => {
+  const currentLeads = officialProgramLeads.filter(({ leadId }) => leadId.startsWith("icetex-")
+    && leadId !== "icetex-2027-1-private-sostenimiento-scope");
+
+  expect(currentLeads).toHaveLength(4);
+  expect(currentLeads.every((lead) =>
+    lead.category === "education"
+    && lead.observedOn === "2027-01-01"
+    && lead.relatedCatalogKey === null
+    && lead.reasonForReview.includes("enlace directo")
+    && lead.evidence.some((quote) => quote === "Estado de la convocatoria: Abierta")
+    && lead.evidence.some((quote) => quote.startsWith("Cierre: ")),
+  )).toBe(true);
 });
 
 it("keeps one discovery identity per official program page when its text changes", () => {

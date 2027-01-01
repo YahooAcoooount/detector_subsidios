@@ -36,10 +36,15 @@ function dataset(overrides: {
   };
 }
 
-it("busca diez páginas acotadas de metadatos y deduplica datasets licenciados", async () => {
+it("amplía búsquedas categorizadas de metadatos y deduplica datasets licenciados", async () => {
   const requested: URL[] = [];
   const waits: number[] = [];
-  const { candidates, searches } = await discoverOpportunitySourceCandidates(async (input) => {
+  const {
+    candidates,
+    searches,
+    metadataSearchesByCategory,
+    metadataCandidatesByCategory,
+  } = await discoverOpportunitySourceCandidates(async (input) => {
     requested.push(new URL(String(input)));
     return response([dataset(), dataset({ id: "efgh-5678", name: "Apoyos educativos", license: "Creative Commons Attribution 4.0 International" })]);
   }, async (milliseconds) => { waits.push(milliseconds); });
@@ -53,7 +58,27 @@ it("busca diez páginas acotadas de metadatos y deduplica datasets licenciados",
     "subsidio arrendamiento",
     "capital semilla emprendimiento",
     "programa municipal ayudas",
+    "apoyo adulto mayor",
+    "apoyo víctimas conflicto",
+    "seguridad alimentaria",
+    "subsidio servicios públicos",
+    "apoyo rural campesinos",
+    "emprendimiento mujeres",
   ]));
+  expect(searches).toBe(46);
+  expect(metadataSearchesByCategory).toMatchObject({
+    education: expect.any(Number),
+    household_support: expect.any(Number),
+    housing: expect.any(Number),
+    entrepreneurship: expect.any(Number),
+    rural_agriculture: expect.any(Number),
+    municipal_regional: expect.any(Number),
+    disability: 1,
+    older_adults: 1,
+    victims: 1,
+    youth: 1,
+    essential_services: 1,
+  });
   expect(requested.every((url) =>
     url.origin === "https://api.us.socrata.com"
     && url.pathname === "/api/catalog/v1"
@@ -66,6 +91,19 @@ it("busca diez páginas acotadas de metadatos y deduplica datasets licenciados",
     retrievedAt: expect.any(String),
   });
   expect(candidates).toHaveLength(2);
+  expect(metadataCandidatesByCategory).toMatchObject({
+    education: 2,
+    household_support: 2,
+    housing: 2,
+    entrepreneurship: 2,
+    rural_agriculture: 2,
+    municipal_regional: 2,
+    disability: 2,
+    older_adults: 2,
+    victims: 2,
+    youth: 2,
+    essential_services: 2,
+  });
   expect(candidates[0]).toMatchObject({
     id: "abcd-1234",
     license: "CC BY-SA 4.0",
