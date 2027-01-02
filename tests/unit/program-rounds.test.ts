@@ -3,7 +3,7 @@ import { getRoundStatus } from "../../src/repositories/program-rounds";
 import { icetexUndergrad2027Rounds } from "../../src/repositories/icetex-pilot";
 import { readDirectoryFilters } from "../../src/services/directory-filters";
 import { findRoundFacts, findRoundsByAudience, matchesCoverage, roundHref } from "../../src/services/round-facts";
-import { senaVolverACrecerSnapshot } from "../../src/repositories/sena-pilot";
+import { senaVolverACrecerAdendaUrl, senaVolverACrecerSnapshot } from "../../src/repositories/sena-pilot";
 import { prosperidadTelasSnapshot } from "../../src/services/sources/prosperidad-telas";
 
 const round = { opensOn: "2026-10-29", closesAt: new Date("2026-11-19T17:00:00Z") };
@@ -33,7 +33,7 @@ it("encuentra una edición en cada departamento cubierto y conserva la cobertura
   expect(matchesCoverage(["nacional"], "huila")).toBe(false);
 });
 
-it("registra Volver a Crecer con ID estable y deriva su apertura solo del plazo publicado", () => {
+it("registra Volver a Crecer con el plazo y los requisitos actualizados en la adenda oficial", () => {
   const { stableId, edition, evidence, closesAt } = senaVolverACrecerSnapshot;
   const facts = findRoundFacts("fondo-emprender-sena", edition);
   if (!facts) throw new Error("Falta la ficha de Volver a Crecer");
@@ -46,17 +46,28 @@ it("registra Volver a Crecer con ID estable y deriva su apertura solo del plazo 
     sourceUrl: "https://www.fondoemprender.com/SitePages/FondoEmprenderConv1682026.aspx",
     publishedOn: "2026-10-27",
     startsOn: "2026-10-27",
-    endsOn: "2026-12-30",
+    endsOn: "2027-02-15",
   });
-  expect(new Date(closesAt).toISOString()).toBe("2026-12-30T23:00:00.000Z");
-  expect(facts.financing).toContain("$34.140.799.482 COP");
-  expect(facts.audience).toContain("formalmente constituidos");
-  expect(facts.audience).toContain("afectación acreditada");
-  expect(facts.statusLabel).toBe("Abierta según fechas publicadas; verificar fuente");
-  expect(facts.statusDisclaimer).toContain("no confirma que el formulario siga operando");
+  expect(new Date(closesAt).toISOString()).toBe("2027-02-15T23:00:00.000Z");
+  expect(facts.financing).toContain("$36.031.313.698 COP");
+  expect(facts.audience).toContain("formalmente constituidas");
+  expect(facts.audience).toContain("Caldas, Chocó, Quindío, Risaralda o Valle del Cauca");
+  expect(facts.audience).toContain("en Tolima");
+  expect(facts.requirements?.find(({ id }) => id === "afectacion")?.explanation)
+    .toContain("certificación de la alcaldía municipal");
+  expect(facts.requirements?.find(({ id }) => id === "afectacion")?.explanation)
+    .toContain("certificación de la Cámara de Comercio");
+  expect(facts.statusLabel).toContain("15 de febrero de 2027 a las 6:00 p. m.");
+  expect(facts.statusDisclaimer).toContain("no confirma cupos disponibles ni que el formulario funcione");
+  expect(facts.officialStatusObservations).toEqual([{
+    status: "open",
+    observedOn: "2027-01-01",
+    note: "La Adenda No. 1 amplió el cierre en la plataforma al 15 de febrero de 2027 a las 6:00 p. m. (hora Colombia). El formulario no se probó.",
+    sourceUrl: senaVolverACrecerAdendaUrl,
+  }]);
 
   const round = { opensOn: evidence.startsOn, closesAt: new Date(closesAt), closesOn: null };
-  expect(getRoundStatus(round, new Date("2026-12-07T12:00:00-05:00"))).toBe("open");
+  expect(getRoundStatus(round, new Date("2027-01-01T12:00:00-05:00"))).toBe("open");
   expect(getRoundStatus(round, new Date(closesAt))).toBe("closed");
 });
 

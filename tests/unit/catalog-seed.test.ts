@@ -50,6 +50,16 @@ it("reconcilia solo cuando se solicita y versiona los cambios del catálogo cura
       .toMatchObject([{ closesAt: new Date("2026-12-16T22:00:00Z") }]);
     expect(await selectProgramRound(db, "ant-campo-milagro-sucre", "2026", publicationCheck))
       .toMatchObject([{ closesOn: "2026-12-30" }]);
+    expect(await selectProgramRound(
+      db,
+      "fondo-emprender-sena",
+      "168 · Volver a Crecer",
+      new Date("2027-01-01T17:00:00Z"),
+    )).toMatchObject([{
+      opensOn: "2026-10-27",
+      closesAt: new Date("2027-02-15T23:00:00.000Z"),
+      closesOn: null,
+    }]);
     const openFilters = readDirectoryFilters({ estado: "accepting" });
     expect(await listProgramRounds(db, new Date("2026-12-07T17:00:00Z"), openFilters)).toHaveLength(9);
     const asOf = new Date("2026-12-07T17:00:00Z");

@@ -155,10 +155,16 @@ export const roundFacts: readonly RoundFacts[] = [
     programSlug: "fondo-emprender-sena", edition: "168 · Volver a Crecer",
     routeKey: "168-2026", routeAliases: ["168-volver-a-crecer"], topic: "emprendimiento",
     territories: ["caldas", "choco", "quindio", "risaralda", "tolima", "valle-del-cauca"],
-    summary: "Capital semilla para fortalecer negocios afectados por el terremoto del 10 de agosto de 2026 o por incendios forestales.",
-    audience: "Negocios formalmente constituidos en los departamentos indicados, con afectación acreditada según las bases. Admite postulaciones individuales y asociativas.",
-    statusLabel: "Abierta según fechas publicadas; verificar fuente",
-    statusDisclaimer: "La clasificación se deriva del cronograma publicado y no confirma que el formulario siga operando ni descarta un cierre anticipado.",
+    summary: "Capital semilla para fortalecer iniciativas formalizadas afectadas por el terremoto de 2026 en cinco departamentos o por incendios forestales en Tolima.",
+    audience: "Unidades económicas formalmente constituidas en Caldas, Chocó, Quindío, Risaralda o Valle del Cauca si fueron afectadas por el terremoto del 10 de agosto de 2026, o en Tolima si fueron afectadas por los incendios forestales incluidos en la calamidad pública.",
+    statusLabel: "Abierta según el cronograma oficial actualizado; cierra el 15 de febrero de 2027 a las 6:00 p. m.",
+    statusDisclaimer: "La Adenda No. 1 amplió el cierre en plataforma hasta esa fecha. El documento no confirma cupos disponibles ni que el formulario funcione; verifica el portal oficial antes de postular.",
+    officialStatusObservations: [{
+      status: "open",
+      observedOn: "2027-01-01",
+      note: "La Adenda No. 1 amplió el cierre en la plataforma al 15 de febrero de 2027 a las 6:00 p. m. (hora Colombia). El formulario no se probó.",
+      sourceUrl: "https://www.fondoemprender.com/DocsConvocatoriasNacionales/2026/Diciembre/Adenda%20No%2001%20-%20Convocatoria%20No%20168%20-%20Volver%20a%20Crecer%201.pdf",
+    }],
     requirements: [
       {
         id: "territorio-negocio",
@@ -172,13 +178,13 @@ export const roundFacts: readonly RoundFacts[] = [
       },
       {
         id: "afectacion",
-        question: "¿Puedes acreditar que tu negocio se vio afectado por el terremoto del 10 de agosto de 2026 o por incendios forestales?",
-        explanation: "Debes aportar evidencia verificable de una afectación admitida.",
+        question: "¿Puedes acreditar la afectación directa con el documento exigido para tu evento y territorio?",
+        explanation: "Para el terremoto del 10 de agosto en Caldas, Chocó, Quindío, Risaralda o Valle del Cauca se exige certificación de la Cámara de Comercio; para incendios forestales en Tolima, certificación de la alcaldía municipal.",
       },
     ],
-    financing: "Presupuesto total de $34.140.799.482 COP. Los montos por proyecto y las condiciones de condonación se detallan en los términos oficiales.",
+    financing: "Presupuesto total actualizado de $36.031.313.698 COP, incluidos $1.890.514.216 COP adicionales. Los montos por proyecto y las condiciones de condonación se detallan en los términos oficiales.",
     steps: [
-      "Revisar la documentación exigida para acreditar la afectación y la formalización del negocio.",
+      "Revisar la documentación de formalización y acreditar el terremoto con certificación de la Cámara de Comercio, o los incendios forestales en Tolima con certificación de la alcaldía municipal.",
       "Registrarse y completar la Ruta Emprendedora gratuita del SENA con el plan de inversión.",
       "Presentar el plan en la plataforma oficial antes del cierre.",
     ],

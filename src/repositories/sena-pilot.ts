@@ -2,6 +2,8 @@ import { findRoundFacts } from "../services/round-facts";
 import { programEvidenceSchema } from "../services/sources/program-evidence";
 import { saveOfficialRound, type RoundWriteMode } from "./official-round";
 
+export const senaVolverACrecerAdendaUrl = "https://www.fondoemprender.com/DocsConvocatoriasNacionales/2026/Diciembre/Adenda%20No%2001%20-%20Convocatoria%20No%20168%20-%20Volver%20a%20Crecer%201.pdf";
+
 export const senaVolverACrecerSnapshot = {
   stableId: "168-2026",
   edition: "168 · Volver a Crecer",
@@ -11,9 +13,9 @@ export const senaVolverACrecerSnapshot = {
     sourceUrl: "https://www.fondoemprender.com/SitePages/FondoEmprenderConv1682026.aspx",
     publishedOn: "2026-10-27",
     startsOn: "2026-10-27",
-    endsOn: "2026-12-30",
+    endsOn: "2027-02-15",
   }),
-  closesAt: "2026-12-30T18:00:00-05:00",
+  closesAt: "2027-02-15T18:00:00-05:00",
 } as const;
 
 const evidence = programEvidenceSchema.parse({
@@ -98,7 +100,7 @@ export async function saveSenaVolverACrecerRound(
     format: "html", benefitType: "financing",
     coverage: ["caldas", "choco", "quindio", "risaralda", "tolima", "valle-del-cauca"],
     requirements: findRoundFacts("fondo-emprender-sena", "168 · Volver a Crecer")?.requirements,
-    financingText: "Presupuesto total de $34.140.799.482 COP. Los montos por proyecto y las condiciones de condonación se detallan en los términos oficiales.",
+    financingText: "Presupuesto total actualizado de $36.031.313.698 COP, incluidos $1.890.514.216 COP adicionales. Los montos por proyecto y las condiciones de condonación se detallan en los términos oficiales.",
     closesAt: senaVolverACrecerSnapshot.closesAt, closesOn: null,
   }, mode);
 }

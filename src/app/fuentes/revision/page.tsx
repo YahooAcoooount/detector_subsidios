@@ -9,6 +9,7 @@ import { listPendingSourceMonitorReviews } from "../../../repositories/source-mo
 import {
   officialPageReviewCandidates,
   officialProgramLeads,
+  candidatesAlreadyInCatalogue,
   removeCandidatesAlreadyInDiscoveryQueue,
 } from "../../../services/sources/official-page-review";
 import {
@@ -46,6 +47,7 @@ export default async function Page() {
     officialPageReviewCandidates,
     discoveryQueue.kind === "ready" ? discoveryQueue.reviews.map((review) => review.sourceUrl) : [],
   );
+  const catalogueMatchedCandidates = candidatesAlreadyInCatalogue(officialPageReviewCandidates);
 
   return (
     <SectionPage title={metadata.title}>
@@ -165,6 +167,33 @@ export default async function Page() {
             </li>
           ))}
         </ul>
+      ) : null}
+      {catalogueMatchedCandidates.length > 0 ? (
+        <section className="mt-6 rounded-xl border border-[var(--line)] bg-white p-4">
+          <h3 className="text-lg font-semibold">Candidatos ya representados en el catálogo</h3>
+          <p className="mt-1 text-sm">
+            No son altas nuevas. Se muestran para conservar la trazabilidad de la fuente y evitar duplicar la edición.
+          </p>
+          <ul className="mt-3 divide-y divide-[var(--line)]">
+            {catalogueMatchedCandidates.map((candidate) => (
+              <li key={candidate.candidateId} className="grid gap-2 py-3">
+                <h4 className="font-semibold">{candidate.title}</h4>
+                <p>
+                  Coincidencia: {candidate.catalogueMatch?.programId} · edición {candidate.catalogueMatch?.edition}
+                  {" · "}estado de la fuente: {candidate.applicationStatus === "source_reported_open"
+                    ? "reportaba abierta al consultarse; formulario no verificado"
+                    : candidate.applicationStatus === "source_reported_closed"
+                      ? "reportaba cerrada al consultarse"
+                      : "desconocido"}
+                </p>
+                <p>{candidate.reviewReason}</p>
+                <OfficialSourceLink href={candidate.sourceUrl} className="font-semibold text-[var(--green)] underline underline-offset-4">
+                  Revisar fuente oficial
+                </OfficialSourceLink>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
       {discoveryQueue.kind === "unconfigured" ? (
         <p className="directory-notice mt-4">
