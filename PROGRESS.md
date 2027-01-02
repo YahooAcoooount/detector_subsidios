@@ -7,7 +7,7 @@
 - Cambio: README ahora identifica `Actions → Sincronización de fuentes → Run workflow`, la rama `main`, la entrada `opportunity_review`, la clave de candidato, los límites de nota y la evidencia institucional aceptada. PLAN marca #151 integrado, registra `0023` como prerrequisito bloqueado y deja la primera ejecución de revisión para después de la autorización.
 - Límite/continuidad: no se leyó `.env` ni secretos, no se consultó ni modificó una base remota, no se ejecutó Gemini, no se aplicó ninguna migración y no se registró una decisión. Próximo paso operativo: en un entorno autorizado, confirmar y aplicar `0019`–`0023`; después verificar una revisión humana controlada. Mantener la publicación curada separada y nunca automática.
 - Validación: `npm ci --no-audit --no-fund --prefer-offline` restauró 440 paquetes sin cambiar el lockfile; pruebas enfocadas de descubrimiento, auditoría de la cola y workflow **28/28**; `npm run lint`, `npm run typecheck`, `npm run build` y `git diff --check` pasan. Build generó las 15 rutas previstas. No se ejecutó la suite completa porque el cambio es documental.
-- Publicación prevista: PR a `main` bajo la cuenta `Andr3sYah`; no se combinará ni se ejecutará ninguna operación remota como parte de este cambio.
+- PR [#152](https://github.com/YahooAcoooount/detector_subsidios/pull/152) abierto como `Andr3sYah` hacia `main`; HEAD validado `14ff9928f070ea012e4ce4734ad5c9079997dc5a`. No se combinará ni se ejecutará ninguna operación remota como parte de este cambio.
 
 ## 2 de enero de 2027 · Cola paginada de revisión de oportunidades
 
