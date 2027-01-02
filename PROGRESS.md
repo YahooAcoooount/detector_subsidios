@@ -1,5 +1,15 @@
 # Progreso
 
+## 2 de enero de 2027 · Entrega durable de candidatos descubiertos
+
+- Base exacta: `c61fa8f9d0c30c4aa73d3608b9f82617d2451537` (`origin/main`, merge del PR #148); rama de trabajo `andr3syah-improve-discovery-candidate-delivery`.
+- Hallazgo: `runGeminiOpportunityDiscovery` truncaba los candidatos deduplicados a tres antes de llamar `enqueue`, igual que el límite de análisis de Gemini. Los resultados restantes de cada lote nunca quedaban en la base ni en `/fuentes/revision`.
+- Cambio: persistir el lote completo de candidatos únicos y conservar el máximo de tres análisis por ejecución. Un test offline confirma cinco entradas persistidas y solo dos analizadas cuando ese límite se configura en dos. Sin cambios en catálogo, esquema, cuota, fuentes activas o criterios de publicación.
+- Conteos: la última lectura documentada encontró 17 datasets candidatos de metadatos (no 17 oportunidades). Esta continuación no volvió a consultar Socrata ni una base remota, así que no afirma cuántos están en la cola dinámica ni que esos 17 estén persistidos. El inventario curado mantiene 8 snapshots, 6 sin coincidencia catalogada, 2 CSC ya representados y 3 pistas crudas; altas/cambios públicos: 0.
+- Validación: `npm ci --foreground-scripts --no-audit --no-fund --prefer-offline` — completó e instaló 440 paquetes sin cambiar el lockfile. `npm exec --no -- vitest run tests/unit/gemini-opportunity-discovery.test.ts tests/unit/gemini-opportunity-discovery-db.test.ts` — 24/24; `npm run lint` — pasa; `npm run typecheck` — pasa; `npm run build` — pasa y genera las 15 rutas; `git diff --check` — pasa. `npm run test` — 181/183: fallan solo dos pruebas previas y sin cambios en `tests/unit/transferencias-page.test.tsx` (aserción de fecha ICR vencida y ficha Cooprudea ausente en esa página); no están relacionadas con el flujo de descubrimiento.
+- No se ejecutó Gemini, no se consultaron nuevas fuentes ni formularios, no se accedió a `.env` o secretos, no se leyó/escribió una base remota, no se aplicaron migraciones ni se desplegó. La fuente dinámica queda sujeta a migraciones `0019`–`0022` en un entorno autorizado.
+- Siguiente paso: registrar el commit validado y abrir/verificar el PR con la identidad `Andr3sYah`. La próxima corrida protegida debe confirmar los conteos de persistencia antes de promover candidatos; siguen pendientes revisión humana de evidencia y permisos/licencias de fuentes adicionales.
+
 ## 2 de enero de 2027 · Mejor señalización y filtro de privacidad para metadatos de oportunidades
 
 - Base exacta: `48ba5d9ab6cb10e596913318fb830f3a22adb8c2` (`origin/main`, merge del PR #147 a las 15:32:05 UTC). La rama aislada `andr3syah-expand-colombia-aid-discovery` partió limpia de esa base; no había PR abiertos y la identidad CLI confirmada es `Andr3sYah`.
