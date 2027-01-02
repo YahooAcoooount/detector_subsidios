@@ -120,6 +120,7 @@ const pageSize = 5;
 const maxResponseBytes = 512 * 1024;
 const maxValidatorLength = 512;
 const sensitiveField = /persona|beneficiari|c[eé]dula|documento|nombre|apellid|ganador|ganadora|postulante|seleccionad|correo|email|tel[eé]fono|direcci[oó]n|fecha.{0,12}nacimiento|id.{0,8}usuario|g[eé]nero|edad|grupo.{0,8}[eé]tnico|discapacidad|v[ií]ctima/i;
+const sensitiveMetadata = /beneficiari|c[eé]dula|documento|nombre|apellid|ganador|ganadora|postulante|seleccionad|correo|email|tel[eé]fono|direcci[oó]n|fecha.{0,12}nacimiento|id.{0,8}usuario/i;
 const institutionalAttribution = /\b(entidad|ministerio|secretar[ií]a|instituto|departamento|alcald[ií]a|gobernaci[oó]n|unidad|agencia|fondo|universidad|sena|icetex|dane|funci[oó]n p[uú]blica)\b/i;
 
 const searchResponseSchema = z.object({
@@ -337,8 +338,8 @@ export async function discoverOpportunitySourceCandidates(
       }
       if (
         containsSensitiveFields(resource.columns_name ?? [], resource.columns_description ?? [])
-        || sensitiveField.test(resource.name)
-        || sensitiveField.test(resource.attribution ?? "")
+        || sensitiveMetadata.test(resource.name)
+        || sensitiveMetadata.test(resource.attribution ?? "")
       ) {
         skip("possible_personal_data");
         continue;
