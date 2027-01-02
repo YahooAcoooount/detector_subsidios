@@ -10,6 +10,7 @@ import {
   officialPageReviewCandidates,
   officialProgramLeads,
   candidatesAlreadyInCatalogue,
+  officialPageReviewCategoryLabels,
   removeCandidatesAlreadyInDiscoveryQueue,
 } from "../../../services/sources/official-page-review";
 import {
@@ -134,6 +135,7 @@ export default async function Page() {
               <h3 className="text-xl font-semibold">{candidate.title}</h3>
               <p>
                 Revisión humana pendiente · {candidate.programMode.replaceAll("_", " ")}
+                {" · "}tema: {officialPageReviewCategoryLabels[candidate.category]}
                 {" · "}postulación: {candidate.applicationStatus === "source_reported_open"
                   ? "la fuente reportaba abierta al consultarse; formulario no verificado"
                   : candidate.applicationStatus === "source_reported_closed"
