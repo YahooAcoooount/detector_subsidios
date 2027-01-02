@@ -7,7 +7,8 @@
 - Cambio: la consulta entrega páginas de 25 con conteo total, mantiene primero los candidatos que requieren revisión y conserva la selección prioritaria de los tres siguientes. La página expone páginas anterior/siguiente y el total; el enlace apunta al workflow en el repositorio canónico. Las decisiones siguen append-only, auditables y separadas del catálogo; no se añade una ruta pública de escritura ni una promoción automática.
 - Validación: pruebas enfocadas de descubrimiento y auditoría **28/28**; E2E de la sección de revisión en desktop y móvil **2/2**; lint, typecheck, build y `git diff --check` pasan. Suite completa **181/183**: fallan dos aserciones preexistentes en `tests/unit/transferencias-page.test.tsx`, no relacionadas con este cambio.
 - Límites de esta continuación: no se leyó `.env` ni secretos, no se consultó la base remota, no se ejecutó Gemini, no se aplicaron migraciones, no se visitaron formularios y no se desplegó. La cola real sigue sin medir; la migración `0023` continúa pendiente de aplicación en un entorno autorizado.
-- Siguiente paso: crear el PR hacia `main` con la cuenta `Andr3sYah`; no hacer merge.
+- PR [#151](https://github.com/YahooAcoooount/detector_subsidios/pull/151) abierto por `Andr3sYah` hacia `main`; base exacta `441bd6b575f0e4de8d3c9635df298f5dcb858adc`; commit de implementación `f73b98f99cd60d14ba538930f2e2934211c74252`.
+- Siguiente paso: esperar revisión del PR; por separado, aplicar `0019`–`0023` y observar la cola solo en un entorno autorizado. No hacer merge ni ejecutar migraciones remotas como parte de esta continuación.
 
 ## 2 de enero de 2027 · Decisiones humanas auditables para la cola persistida
 
