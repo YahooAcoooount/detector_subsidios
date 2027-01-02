@@ -1,5 +1,14 @@
 # Progreso
 
+## 2 de enero de 2027 · Motivos de omisión de descubrimiento por categoría
+
+- Base: PR [#152](https://github.com/YahooAcoooount/detector_subsidios/pull/152) integrado en `main`; HEAD del PR `c566af8d92e41f5567835bad43d8f800daf451cb`, merge local `632db8264586f7b290eaa12bf8079fc0baa2dd9b`.
+- Hallazgo: el descubridor mostraba motivos de omisión globales y resultados candidatos por categoría, pero no indicaba qué filtros explicaban las categorías con pocos o ningún candidato. Eso impedía distinguir entre cero coincidencias y coincidencias descartadas por privacidad, licencia o tipo de recurso.
+- Cambio: se agrega el conteo por categoría y motivo a la salida local de Socrata y a las métricas serializadas del workflow de descubrimiento. Los contadores son resultados de búsqueda, no datasets únicos: un dataset repetido puede contarse varias veces y en más de una categoría. No cambian búsquedas, límites, deduplicación, criterios de privacidad/licencia, consultas de filas ni publicación.
+- Validación: `npm ci --no-audit --no-fund --prefer-offline` instaló 440 paquetes sin cambiar el lockfile; pruebas focalizadas `tests/unit/opportunity-discovery.test.ts` y `tests/unit/gemini-opportunity-discovery.test.ts` **32/32**; `npm run lint`, `npm run typecheck`, `npm run build` y `git diff --check` pasan. El build genera las 15 rutas previstas.
+- Límites y bloqueos: no se llamó a Gemini ni al descubridor externo, no se leyó `.env` o secretos, no se consultó/modificó una base remota, no se aplicó ninguna migración ni se desplegó. La primera revisión humana continúa bloqueada hasta confirmar/aplicar `0019`–`0023` en el entorno autorizado.
+- Siguiente paso: abrir el PR validado como `Andr3sYah` hacia `main`, sin combinarlo. Por separado, esperar la autorización y confirmación de las migraciones antes de registrar decisiones humanas.
+
 ## 2 de enero de 2027 · Operación documentada tras integrar la cola paginada
 
 - Continuación desde `main`: el PR [#151](https://github.com/YahooAcoooount/detector_subsidios/pull/151) se integró en el merge `f93c2f5`; HEAD del PR `45119df01181a03982dedc3ee621c86d9f20a5d4`. La paginación y el enlace canónico a Actions ya están en `main`; este cambio no los duplica.

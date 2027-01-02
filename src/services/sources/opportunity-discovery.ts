@@ -246,10 +246,16 @@ export async function discoverOpportunitySourceCandidates(
   const skippedReasons: Record<string, number> = {};
   let pagesExtracted = 0;
   const metadataSearchesByCategory: Record<string, number> = {};
+  const metadataSkippedReasonsByCategory: Record<string, Record<string, number>> = {};
 
-  const skip = (reason: string) => {
+  const skip = (reason: string, categories: string[]) => {
     skipped += 1;
     skippedReasons[reason] = (skippedReasons[reason] ?? 0) + 1;
+    for (const category of categories) {
+      metadataSkippedReasonsByCategory[category] ??= {};
+      metadataSkippedReasonsByCategory[category][reason] =
+        (metadataSkippedReasonsByCategory[category][reason] ?? 0) + 1;
+    }
   };
 
   for (let index = 0; index < opportunityDiscoverySearchTerms.length; index += 1) {
@@ -325,15 +331,15 @@ export async function discoverOpportunitySourceCandidates(
     for (const { resource, metadata } of results) {
       const license = recognizedLicense(metadata.license);
       if (metadata.domain !== "www.datos.gov.co") {
-        skip("non_allowlisted_domain");
+        skip("non_allowlisted_domain", categories);
         continue;
       }
       if (resource.type !== "dataset") {
-        skip("not_a_dataset");
+        skip("not_a_dataset", categories);
         continue;
       }
       if (!license) {
-        skip("license_unverified");
+        skip("license_unverified", categories);
         continue;
       }
       if (
@@ -341,7 +347,7 @@ export async function discoverOpportunitySourceCandidates(
         || sensitiveMetadata.test(resource.name)
         || sensitiveMetadata.test(resource.attribution ?? "")
       ) {
-        skip("possible_personal_data");
+        skip("possible_personal_data", categories);
         continue;
       }
       const rawAttribution = resource.attribution?.slice(0, 120) ?? null;
@@ -387,6 +393,7 @@ export async function discoverOpportunitySourceCandidates(
     pagesExtracted,
     metadataSearchesByCategory,
     metadataCandidatesByCategory,
+    metadataSkippedReasonsByCategory,
     sourceObservation: {
       sourceId: catalogSource.id,
       checked: opportunityDiscoverySearchTerms.length,

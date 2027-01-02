@@ -8,6 +8,7 @@ async function main() {
     searches,
     metadataSearchesByCategory,
     metadataCandidatesByCategory,
+    metadataSkippedReasonsByCategory,
   } = await discoverOpportunitySourceCandidates();
   console.log("Catálogo Socrata · solo metadatos públicos; no consulta filas de datos ni verifica convocatorias.");
   console.log("Cada resultado requiere revisión humana de la edición, fechas, requisitos, licencia y ausencia de PII.");
@@ -25,6 +26,7 @@ async function main() {
   console.log(`Motivos de omisión: ${JSON.stringify(skippedReasons)}.`);
   console.log(`Búsquedas de metadatos por categoría: ${JSON.stringify(metadataSearchesByCategory)}.`);
   console.log(`Datasets candidatos deduplicados por categoría: ${JSON.stringify(metadataCandidatesByCategory)}.`);
+  console.log(`Omisiones por categoría y motivo: ${JSON.stringify(metadataSkippedReasonsByCategory)}.`);
 }
 
 main().catch((error: unknown) => {
