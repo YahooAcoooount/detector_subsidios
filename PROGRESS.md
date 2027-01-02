@@ -1,5 +1,14 @@
 # Progreso
 
+## 2 de enero de 2027 · Operación documentada tras integrar la cola paginada
+
+- Continuación desde `main`: el PR [#151](https://github.com/YahooAcoooount/detector_subsidios/pull/151) se integró en el merge `f93c2f5`; HEAD del PR `45119df01181a03982dedc3ee621c86d9f20a5d4`. La paginación y el enlace canónico a Actions ya están en `main`; este cambio no los duplica.
+- Hallazgo documental: README indicaba que había un workflow de revisión, pero no explicaba los pasos exactos en Actions ni distinguía que la migración `0023` sigue pendiente en el entorno autorizado. La primera continuación segura es hacer explícito ese procedimiento sin intentar registrar decisiones contra una base no verificada.
+- Cambio: README ahora identifica `Actions → Sincronización de fuentes → Run workflow`, la rama `main`, la entrada `opportunity_review`, la clave de candidato, los límites de nota y la evidencia institucional aceptada. PLAN marca #151 integrado, registra `0023` como prerrequisito bloqueado y deja la primera ejecución de revisión para después de la autorización.
+- Límite/continuidad: no se leyó `.env` ni secretos, no se consultó ni modificó una base remota, no se ejecutó Gemini, no se aplicó ninguna migración y no se registró una decisión. Próximo paso operativo: en un entorno autorizado, confirmar y aplicar `0019`–`0023`; después verificar una revisión humana controlada. Mantener la publicación curada separada y nunca automática.
+- Validación: `npm ci --no-audit --no-fund --prefer-offline` restauró 440 paquetes sin cambiar el lockfile; pruebas enfocadas de descubrimiento, auditoría de la cola y workflow **28/28**; `npm run lint`, `npm run typecheck`, `npm run build` y `git diff --check` pasan. Build generó las 15 rutas previstas. No se ejecutó la suite completa porque el cambio es documental.
+- Publicación prevista: PR a `main` bajo la cuenta `Andr3sYah`; no se combinará ni se ejecutará ninguna operación remota como parte de este cambio.
+
 ## 2 de enero de 2027 · Cola paginada de revisión de oportunidades
 
 - Base exacta: `441bd6b575f0e4de8d3c9635df298f5dcb858adc` (`main`, merge del PR #150); rama de trabajo `andr3syah-candidate-review-flow`.
