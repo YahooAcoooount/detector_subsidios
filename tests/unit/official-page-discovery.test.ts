@@ -22,6 +22,7 @@ const rentaJovenFixture = await readFile("tests/fixtures/official-pages/renta-jo
 const rentaCiudadanaFixture = await readFile("tests/fixtures/official-pages/renta-ciudadana.html", "utf8");
 const cooprudeaFixture = await readFile("tests/fixtures/official-pages/cooprudea-credito-educativo.html", "utf8");
 const icetexMextFixture = await readFile("tests/fixtures/official-pages/icetex-mext-2027.html", "utf8");
+const icetexChinaDoctorateFixture = await readFile("tests/fixtures/official-pages/icetex-china-doctorate-2027.html", "utf8");
 const icetexFixture = await readFile("tests/fixtures/official-pages/icetex-calendar.html", "utf8");
 
 it("inventories official ICETEX cards once and distinguishes URLs already in the curated catalog", async () => {
@@ -86,6 +87,11 @@ it("matches the structured review candidates to saved official-page evidence", (
       url: "https://web.icetex.gov.co/es/-/2027-becas-del-100-programas-presenciales-de-estudios-sobre-japon-dirigidas-a-estudiantes-de-pregrado-mext",
       html: icetexMextFixture,
       candidateId: "icetex-japan-mext-japanese-studies-2027",
+    },
+    {
+      url: "https://web.icetex.gov.co/es/-/doctorados-presenciales-china-2027",
+      html: icetexChinaDoctorateFixture,
+      candidateId: "icetex-china-doctorate-2027",
     },
   ];
 
@@ -253,8 +259,8 @@ it("keeps ICETEX candidates' current source status separate from catalogue match
   );
 
   expect(currentCandidates).toHaveLength(4);
-  expect(currentCandidates.filter(({ applicationStatus }) => applicationStatus === "source_reported_open")).toHaveLength(3);
-  expect(currentCandidates.filter(({ applicationStatus }) => applicationStatus === "unknown")).toHaveLength(1);
+  expect(currentCandidates.filter(({ applicationStatus }) => applicationStatus === "source_reported_open")).toHaveLength(4);
+  expect(currentCandidates.filter(({ applicationStatus }) => applicationStatus === "unknown")).toHaveLength(0);
   expect(currentCandidates.filter((candidate) => candidate.catalogueMatch === null).every((candidate) =>
     candidate.category === "education"
     && candidate.observedOn === "2027-01-01"
@@ -279,11 +285,12 @@ it("keeps ICETEX candidates' current source status separate from catalogue match
   }
   const doctorate = chinaCalls.find(({ candidateId }) => candidateId === "icetex-china-doctorate-2027");
   expect(doctorate).toMatchObject({
-    applicationStatus: "unknown",
-    opensOn: null,
-    closesAt: null,
+    applicationStatus: "source_reported_open",
+    opensOn: "2026-11-18",
+    closesAt: "2027-01-22T13:00:00-05:00",
+    applicationUrl: null,
   });
-  expect(doctorate?.reviewReason).toContain("desafío JavaScript");
+  expect(doctorate?.reviewReason).toContain("no se verificaron los formularios CSC e ICETEX");
 });
 
 it("keeps one discovery identity per official program page when its text changes", () => {
