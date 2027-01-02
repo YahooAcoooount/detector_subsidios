@@ -7,7 +7,7 @@
 - Cambio: se agrega el conteo por categoría y motivo a la salida local de Socrata y a las métricas serializadas del workflow de descubrimiento. Los contadores son resultados de búsqueda, no datasets únicos: un dataset repetido puede contarse varias veces y en más de una categoría. No cambian búsquedas, límites, deduplicación, criterios de privacidad/licencia, consultas de filas ni publicación.
 - Validación: `npm ci --no-audit --no-fund --prefer-offline` instaló 440 paquetes sin cambiar el lockfile; pruebas focalizadas `tests/unit/opportunity-discovery.test.ts` y `tests/unit/gemini-opportunity-discovery.test.ts` **32/32**; `npm run lint`, `npm run typecheck`, `npm run build` y `git diff --check` pasan. El build genera las 15 rutas previstas.
 - Límites y bloqueos: no se llamó a Gemini ni al descubridor externo, no se leyó `.env` o secretos, no se consultó/modificó una base remota, no se aplicó ninguna migración ni se desplegó. La primera revisión humana continúa bloqueada hasta confirmar/aplicar `0019`–`0023` en el entorno autorizado.
-- Siguiente paso: abrir el PR validado como `Andr3sYah` hacia `main`, sin combinarlo. Por separado, esperar la autorización y confirmación de las migraciones antes de registrar decisiones humanas.
+- PR [#153](https://github.com/YahooAcoooount/detector_subsidios/pull/153) abierto por `Andr3sYah` hacia `main`; no combinarlo. Siguiente paso operativo: revisión del PR. Por separado, esperar la autorización y confirmación de las migraciones antes de registrar decisiones humanas.
 
 ## 2 de enero de 2027 · Operación documentada tras integrar la cola paginada
 
