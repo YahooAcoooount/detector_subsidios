@@ -3,6 +3,7 @@
 ## 2 de enero de 2027 · Entrega durable de candidatos descubiertos
 
 - Base exacta: `c61fa8f9d0c30c4aa73d3608b9f82617d2451537` (`origin/main`, merge del PR #148); rama de trabajo `andr3syah-improve-discovery-candidate-delivery`.
+- Commit de implementación y tests validados: `805e702889b5ce3b70750e624309efd02d8c3d99`.
 - Hallazgo: `runGeminiOpportunityDiscovery` truncaba los candidatos deduplicados a tres antes de llamar `enqueue`, igual que el límite de análisis de Gemini. Los resultados restantes de cada lote nunca quedaban en la base ni en `/fuentes/revision`.
 - Cambio: persistir el lote completo de candidatos únicos y conservar el máximo de tres análisis por ejecución. Un test offline confirma cinco entradas persistidas y solo dos analizadas cuando ese límite se configura en dos. Sin cambios en catálogo, esquema, cuota, fuentes activas o criterios de publicación.
 - Conteos: la última lectura documentada encontró 17 datasets candidatos de metadatos (no 17 oportunidades). Esta continuación no volvió a consultar Socrata ni una base remota, así que no afirma cuántos están en la cola dinámica ni que esos 17 estén persistidos. El inventario curado mantiene 8 snapshots, 6 sin coincidencia catalogada, 2 CSC ya representados y 3 pistas crudas; altas/cambios públicos: 0.
