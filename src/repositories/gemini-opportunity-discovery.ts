@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -409,6 +410,7 @@ export function createOpportunityDiscoveryStore(db: SqlExecutor): OpportunityDis
 }
 
 export type OpportunityDiscoveryReview = {
+  sourceItemKey: string;
   sourceKey: string;
   sourceUrl: string;
   title: string;
@@ -422,7 +424,28 @@ export type OpportunityDiscoveryReview = {
   isComplete: boolean;
   errorCode: string | null;
   updatedAt: Date;
+  humanReview: {
+    decision: OpportunityDiscoveryReviewDecision;
+    note: string;
+    evidenceUrl: string;
+    reviewedBy: string;
+    checkedAt: Date;
+    matchesCurrentEvidence: boolean;
+  } | null;
 };
+
+export type OpportunityDiscoveryReviewDecision =
+  | "verified_for_follow_up"
+  | "not_an_opportunity"
+  | "needs_more_evidence";
+
+function isOpportunityDiscoveryReviewDecision(
+  value: unknown,
+): value is OpportunityDiscoveryReviewDecision {
+  return value === "verified_for_follow_up"
+    || value === "not_an_opportunity"
+    || value === "needs_more_evidence";
+}
 
 export function nextOpportunityDiscoveryCandidates(
   reviews: readonly OpportunityDiscoveryReview[],
@@ -432,7 +455,8 @@ export function nextOpportunityDiscoveryCandidates(
     throw new Error("El límite de la cola de revisión no es válido.");
   }
   return reviews
-    .filter((review) => review.status === "needs_review")
+    .filter((review) => review.status === "needs_review"
+      && !(review.humanReview?.matchesCurrentEvidence ?? false))
     .sort((left, right) =>
       Number(right.isComplete) - Number(left.isComplete)
       || left.updatedAt.getTime() - right.updatedAt.getTime()
@@ -445,26 +469,46 @@ export async function listOpportunityDiscoveryReviews(
   db: SqlExecutor,
 ): Promise<{ kind: "unconfigured" } | { kind: "ready"; reviews: OpportunityDiscoveryReview[] }> {
   const [relation] = resultRows(await db.execute(sql`
-    select to_regclass('public.opportunity_discovery_items') as relation_name
+    select
+      to_regclass('public.opportunity_discovery_items') as items_relation,
+      to_regclass('public.opportunity_discovery_reviews') as reviews_relation
   `));
-  if (relation?.relation_name === null || relation?.relation_name === undefined) {
+  if (
+    relation?.items_relation === null || relation?.items_relation === undefined
+    || relation?.reviews_relation === null || relation?.reviews_relation === undefined
+  ) {
     return { kind: "unconfigured" };
   }
   const rows = resultRows(await db.execute(sql`
-    select source_key, source_url, title, license, source_excerpt,
-      retrieved_at, source_kind, permission_status, status,
-      proposal, is_complete, error_code, updated_at
-    from opportunity_discovery_items
+    select item.source_item_key, item.source_key, item.source_url, item.title, item.license, item.source_excerpt,
+      item.retrieved_at, item.source_kind, item.permission_status, item.status,
+      item.proposal, item.is_complete, item.error_code, item.updated_at,
+      human_review.decision as review_decision,
+      human_review.note as review_note,
+      human_review.evidence_url as review_evidence_url,
+      human_review.source_excerpt_sha256 as review_excerpt_sha256,
+      human_review.reviewed_by as review_reviewed_by,
+      human_review.checked_at as review_checked_at
+    from opportunity_discovery_items item
+    left join lateral (
+      select decision, note, evidence_url, source_excerpt_sha256, reviewed_by, checked_at
+      from opportunity_discovery_reviews
+      where source_item_key = item.source_item_key
+      order by checked_at desc, id desc
+      limit 1
+    ) human_review on true
     order by
-      case when status = 'needs_review'::opportunity_discovery_item_status then 0 else 1 end,
-      is_complete desc,
-      updated_at asc,
-      id asc
+      case when item.status = 'needs_review'::opportunity_discovery_item_status then 0 else 1 end,
+      item.is_complete desc,
+      item.updated_at asc,
+      item.id asc
     limit 100
   `));
   const reviews = rows.map((row): OpportunityDiscoveryReview => {
     if (
-      typeof row.source_key !== "string"
+      typeof row.source_item_key !== "string"
+      || !/^[0-9a-f]{64}$/.test(row.source_item_key)
+      || typeof row.source_key !== "string"
       || typeof row.source_url !== "string"
       || typeof row.title !== "string"
       || typeof row.license !== "string"
@@ -483,12 +527,37 @@ export async function listOpportunityDiscoveryReviews(
     const proposal = row.proposal === null || row.proposal === undefined
       ? null
       : geminiOpportunityProposalSchema.parse(row.proposal);
+    const sourceExcerpt = row.source_excerpt;
+    const humanReview = row.review_decision === null || row.review_decision === undefined
+      ? null
+      : (() => {
+          if (
+            !isOpportunityDiscoveryReviewDecision(row.review_decision)
+            || typeof row.review_note !== "string"
+            || typeof row.review_evidence_url !== "string"
+            || typeof row.review_excerpt_sha256 !== "string"
+            || typeof row.review_reviewed_by !== "string"
+          ) {
+            throw new Error("La decisión humana de un candidato no tiene el formato esperado.");
+          }
+          const checkedAt = dateValue(row.review_checked_at, "review_checked_at");
+          return {
+            decision: row.review_decision,
+            note: row.review_note,
+            evidenceUrl: row.review_evidence_url,
+            reviewedBy: row.review_reviewed_by,
+            checkedAt,
+            matchesCurrentEvidence: row.review_excerpt_sha256
+              === createHash("sha256").update(sourceExcerpt).digest("hex"),
+          };
+        })();
     return {
+      sourceItemKey: row.source_item_key,
       sourceKey: row.source_key,
       sourceUrl: row.source_url,
       title: row.title,
       license: row.license,
-      sourceExcerpt: row.source_excerpt,
+      sourceExcerpt,
       retrievedAt: sourceItemSchema.shape.retrievedAt.parse(
         dateValue(row.retrieved_at, "retrieved_at").toISOString(),
       ),
@@ -499,7 +568,134 @@ export async function listOpportunityDiscoveryReviews(
       isComplete: row.is_complete,
       errorCode: nullableText(row.error_code),
       updatedAt: dateValue(row.updated_at, "updated_at"),
+      humanReview,
     };
   });
   return { kind: "ready", reviews };
+}
+
+export async function recordOpportunityDiscoveryReview(
+  db: SqlExecutor,
+  input: {
+    sourceItemKey: string;
+    decision: string;
+    note: string;
+    evidenceUrl: string;
+    reviewedBy: string;
+    workflowRunId: string;
+  },
+): Promise<{
+  sourceItemKey: string;
+  sourceKey: string;
+  decision: OpportunityDiscoveryReviewDecision;
+  alreadyRecorded: boolean;
+}> {
+  const sourceItemKey = z.string().regex(/^[0-9a-f]{64}$/).parse(input.sourceItemKey);
+  if (
+    input.decision !== "verified_for_follow_up"
+    && input.decision !== "not_an_opportunity"
+    && input.decision !== "needs_more_evidence"
+  ) {
+    throw new Error("La decisión humana de oportunidad no es válida.");
+  }
+  const note = input.note.trim();
+  if (!note || note.length > 500 || /[\r\n]/.test(note)) {
+    throw new Error("La nota de revisión debe ser una línea de entre 1 y 500 caracteres.");
+  }
+  const evidenceUrl = z.string().url().max(500).refine((value) => {
+    const url = new URL(value);
+    const authority = value.match(/^https:\/\/([^/?#]+)/i)?.[1]?.toLowerCase();
+    return url.protocol === "https:"
+      && !url.username
+      && !url.password
+      && !url.port
+      && authority === url.hostname
+      && /^(?:[a-z0-9-]+\.)*(?:gov\.co|edu\.co|coop)$/.test(url.hostname)
+      && !/[\r\n]/.test(value);
+  }, "La evidencia debe ser una URL HTTPS de un dominio institucional permitido.").parse(input.evidenceUrl);
+  if (!/^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(input.reviewedBy)) {
+    throw new Error("La identidad del revisor no es válida.");
+  }
+  if (!/^\d{1,20}$/.test(input.workflowRunId)) {
+    throw new Error("El identificador de ejecución no es válido.");
+  }
+
+  const [relations] = resultRows(await db.execute(sql`
+    select
+      to_regclass('public.opportunity_discovery_items') as items_relation,
+      to_regclass('public.opportunity_discovery_reviews') as reviews_relation
+  `));
+  if (!relations || relations.items_relation === null || relations.items_relation === undefined) {
+    throw new Error("Aplica la migración 0019 antes de revisar candidatos de oportunidades.");
+  }
+  if (relations.reviews_relation === null || relations.reviews_relation === undefined) {
+    throw new Error("Aplica la migración 0023 antes de registrar decisiones de candidatos.");
+  }
+
+  const [candidate] = resultRows(await db.execute(sql`
+    select source_excerpt from opportunity_discovery_items
+    where source_item_key = ${sourceItemKey}
+      and status = 'needs_review'::opportunity_discovery_item_status
+      and proposal is not null
+  `));
+  if (typeof candidate?.source_excerpt !== "string") {
+    throw new Error("El candidato no está pendiente de revisión humana.");
+  }
+  const sourceExcerptSha256 = createHash("sha256").update(candidate.source_excerpt).digest("hex");
+
+  const rows = resultRows(await db.execute(sql`
+    with previous_review as (
+      select review.id, review.source_item_key, item.source_key,
+        review.decision, review.note, review.evidence_url, review.reviewed_by
+      from opportunity_discovery_reviews review
+      join opportunity_discovery_items item using (source_item_key)
+      where review.workflow_run_id = ${input.workflowRunId}
+    ), candidate as (
+      select source_item_key, source_key
+      from opportunity_discovery_items
+      where source_item_key = ${sourceItemKey}
+        and status = 'needs_review'::opportunity_discovery_item_status
+        and proposal is not null
+        and source_excerpt = ${candidate.source_excerpt}
+    ), recorded as (
+      insert into opportunity_discovery_reviews (
+        source_item_key, decision, note, evidence_url, source_excerpt_sha256,
+        reviewed_by, workflow_run_id
+      )
+      select candidate.source_item_key, ${input.decision}, ${note}, ${evidenceUrl},
+        ${sourceExcerptSha256},
+        ${input.reviewedBy}, ${input.workflowRunId}
+      from candidate
+      on conflict (workflow_run_id) do nothing
+      returning id, source_item_key, decision, note, evidence_url, reviewed_by
+    )
+    select id, source_item_key, candidate.source_key, decision, note, evidence_url,
+      reviewed_by, false as already_recorded
+    from recorded
+    join candidate using (source_item_key)
+    union all
+    select id, source_item_key, source_key, decision, note, evidence_url,
+      reviewed_by, true as already_recorded
+    from previous_review
+  `));
+  const [row] = rows;
+  if (!row) throw new Error("El candidato no está pendiente de revisión humana.");
+  if (
+    row.source_item_key !== sourceItemKey
+    || row.decision !== input.decision
+    || row.note !== note
+    || row.evidence_url !== evidenceUrl
+    || row.reviewed_by !== input.reviewedBy
+  ) {
+    throw new Error("La ejecución ya contiene una decisión distinta.");
+  }
+  if (typeof row.source_key !== "string") {
+    throw new Error("No se pudo identificar la fuente del candidato revisado.");
+  }
+  return {
+    sourceItemKey,
+    sourceKey: row.source_key,
+    decision: input.decision,
+    alreadyRecorded: row.already_recorded === true,
+  };
 }

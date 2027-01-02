@@ -15,6 +15,8 @@ El flujo programado de Gemini guarda en la cola persistente todos los candidatos
 
 ## Desarrollo local
 
+Las decisiones humanas para candidatos persistidos se registran desde el workflow restringido de revisión en GitHub Actions, ejecutado en `main` por alguien con permiso de escritura. Requiere las migraciones `0019`–`0023` y evidencia HTTPS en un dominio `.gov.co`, `.edu.co` o `.coop`; conserva actor, nota, evidencia, hora y huella del texto revisado. La nota permanece en la auditoría y no se muestra en la página pública. `verified_for_follow_up` solo habilita seguimiento curado, `not_an_opportunity` descarta la pista y `needs_more_evidence` la pausa; ninguna decisión modifica ni publica en el catálogo. Si cambia la evidencia recuperada, la cola vuelve a pedir revisión. El script local `npm run opportunities:review` rechaza ejecuciones fuera de ese workflow.
+
 Requiere Node.js 20.19 o superior. Ejecuta `npm ci` y `npm run dev`, y abre http://localhost:3000. Las páginas iniciales funcionan con estados vacíos.
 
 Para validar, ejecuta `npm run test`, `npm run lint`, `npm run typecheck` y `npm run build`. Instala Chromium con `npx playwright install chromium` y ejecuta `npm run test:e2e` con el build disponible. Playwright usa el puerto local 3187. Si está ocupado, define `PLAYWRIGHT_TEST_PORT` en la terminal de pruebas.

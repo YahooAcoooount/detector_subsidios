@@ -19,6 +19,7 @@ on:
           - inder
           - monitor
           - review
+          - opportunity_review
         default: both
       review_source_key:
         description: ID del dataset pendiente (visible en la cola de revisión)
@@ -40,6 +41,26 @@ on:
         required: false
         type: string
         default: ""
+      review_opportunity_key:
+        description: Clave de candidato de 64 caracteres visible en la cola de revisión
+        required: false
+        type: string
+      review_opportunity_decision:
+        description: Decisión humana (no publica en el catálogo)
+        required: false
+        type: choice
+        options:
+          - verified_for_follow_up
+          - not_an_opportunity
+          - needs_more_evidence
+      review_opportunity_evidence_url:
+        description: URL HTTPS oficial revisada
+        required: false
+        type: string
+      review_opportunity_note:
+        description: Nota breve de revisión (no incluyas datos personales)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -200,3 +221,37 @@ jobs:
           REVIEW_SOURCE_KEY: ${{ inputs.review_source_key }}
           REVIEW_DECISION: ${{ inputs.review_decision }}
           REVIEW_NOTE: ${{ inputs.review_note }}
+
+  opportunity-review:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      inputs.source == 'opportunity_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: opportunity-review-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.19.0
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Check database secret
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Configure DATABASE_URL in GitHub Actions secrets."
+            exit 1
+          fi
+      - name: Record authorized opportunity review
+        run: npm run opportunities:review
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          REVIEW_OPPORTUNITY_KEY: ${{ inputs.review_opportunity_key }}
+          REVIEW_OPPORTUNITY_DECISION: ${{ inputs.review_opportunity_decision }}
+          REVIEW_OPPORTUNITY_EVIDENCE_URL: ${{ inputs.review_opportunity_evidence_url }}
+          REVIEW_OPPORTUNITY_NOTE: ${{ inputs.review_opportunity_note }}
