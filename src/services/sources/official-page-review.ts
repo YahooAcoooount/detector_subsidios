@@ -1,7 +1,10 @@
+import { icetexChinaEdition } from "./icetex-china";
+
 export type OfficialPageReviewCandidate = {
   candidateId: string;
   canonicalProgramId: string;
   editionId: string | null;
+  catalogueMatch: { programId: string; edition: string } | null;
   title: string;
   entity: string;
   category: "education" | "housing" | "household-support" | "cooperative-support";
@@ -29,6 +32,7 @@ export const officialPageReviewCandidates: readonly OfficialPageReviewCandidate[
     candidateId: "prosperidad-social-renta-ciudadana-evergreen",
     canonicalProgramId: "prosperidad-social:renta-ciudadana",
     editionId: null,
+    catalogueMatch: null,
     title: "Renta Ciudadana",
     entity: "Prosperidad Social",
     category: "household-support",
@@ -60,6 +64,7 @@ export const officialPageReviewCandidates: readonly OfficialPageReviewCandidate[
     candidateId: "prosperidad-social-renta-joven-evergreen",
     canonicalProgramId: "prosperidad-social:renta-joven",
     editionId: null,
+    catalogueMatch: null,
     title: "Renta Joven",
     entity: "Prosperidad Social",
     category: "education",
@@ -92,6 +97,7 @@ export const officialPageReviewCandidates: readonly OfficialPageReviewCandidate[
     candidateId: "cooprudea-educational-credit-product",
     canonicalProgramId: "cooprudea:credito-educativo",
     editionId: null,
+    catalogueMatch: null,
     title: "Crédito Educativo Cooprudea",
     entity: "Cooprudea",
     category: "cooperative-support",
@@ -124,6 +130,7 @@ export const officialPageReviewCandidates: readonly OfficialPageReviewCandidate[
     candidateId: "icetex-japan-mext-japanese-studies-2027",
     canonicalProgramId: "icetex:mext-japanese-studies",
     editionId: "2027",
+    catalogueMatch: null,
     title: "ICETEX · Beca MEXT de estudios japoneses de pregrado 2027",
     entity: "ICETEX · Gobierno de Japón (MEXT)",
     category: "education",
@@ -158,6 +165,7 @@ export const officialPageReviewCandidates: readonly OfficialPageReviewCandidate[
     candidateId: "icetex-hungary-undergraduate-2027-2028",
     canonicalProgramId: "icetex:stipendium-hungaricum-undergraduate",
     editionId: "2027-2028",
+    catalogueMatch: null,
     title: "ICETEX · Stipendium Hungaricum de pregrado 2027/2028",
     entity: "ICETEX · Gobierno de Hungría",
     category: "education",
@@ -192,6 +200,7 @@ export const officialPageReviewCandidates: readonly OfficialPageReviewCandidate[
     candidateId: "icetex-china-masters-2027",
     canonicalProgramId: "icetex:csc-china-masters",
     editionId: "2027-2028",
+    catalogueMatch: { programId: "icetex-beca-maestria-china", edition: icetexChinaEdition },
     title: "ICETEX · Beca de maestría en China 2027",
     entity: "ICETEX · Gobierno de China (CSC)",
     category: "education",
@@ -227,12 +236,13 @@ export const officialPageReviewCandidates: readonly OfficialPageReviewCandidate[
     candidateId: "icetex-china-doctorate-2027",
     canonicalProgramId: "icetex:csc-china-doctorate",
     editionId: "2027-2028",
+    catalogueMatch: { programId: "icetex-beca-doctorado-china", edition: icetexChinaEdition },
     title: "ICETEX · Beca de doctorado en China 2027",
     entity: "ICETEX · Gobierno de China (CSC)",
     category: "education",
     candidateClass: "direct_benefit",
     programMode: "time_limited_call",
-    applicationStatus: "source_reported_open",
+    applicationStatus: "unknown",
     benefitType: "scholarship",
     benefitSummary: "La convocatoria anuncia matrícula, alojamiento y seguro médico integral cubiertos, más estipendio de ¥3.500 mensuales; comparte un total de 30 becas con maestría.",
     geography: "Estudios presenciales en China; dirigido a profesionales colombianos.",
@@ -240,15 +250,12 @@ export const officialPageReviewCandidates: readonly OfficialPageReviewCandidate[
     observedOn: "2027-01-01",
     retrievedAt: "2027-01-01",
     eligibilitySummary: "Ciudadanía colombiana, título de maestría, edad entre 20 y 39 años al cierre, promedio ponderado mínimo de 4,0/5 y dominio del idioma requerido por el programa.",
-    opensOn: "2026-11-18",
-    closesAt: "2027-01-22T13:00:00-05:00",
+    opensOn: null,
+    closesAt: null,
     applicationUrl: null,
     sharedCapacityGroup: "icetex-csc-china-2027-2028",
-    reviewReason: "ICETEX mostraba el estado «Abierta» y un cierre futuro. La postulación requiere tanto CSC como ICETEX; no se comprobó el funcionamiento de ambos formularios. Los 30 cupos publicados son compartidos con maestría.",
+    reviewReason: "La ficha coincide con una edición ya catalogada. En la consulta del 1 de enero de 2027 la página devolvió un desafío JavaScript; no se intentó sortearlo, así que el estado actual no está verificado. La postulación requiere CSC e ICETEX y los 30 cupos publicados son compartidos con maestría.",
     evidence: [
-      "Estado de la convocatoria: Abierta",
-      "Apertura: 18 de noviembre de 2026",
-      "Cierre: 22 de enero de 2027, hasta la 01:00 p. m. (hora Colombia)",
       "País: República Popular de China",
       "ciudadanos colombianos interesados en realizar estudios de doctorado",
       "cubren la totalidad de la matrícula, el alojamiento, un estipendio mensual y el seguro médico integral.",
@@ -329,11 +336,25 @@ export function uniqueOfficialPageReviewCandidates(
   });
 }
 
+export function candidatesAwaitingOfficialPageReview(
+  candidates: readonly OfficialPageReviewCandidate[],
+) {
+  return uniqueOfficialPageReviewCandidates(candidates)
+    .filter((candidate) => candidate.catalogueMatch === null);
+}
+
+export function candidatesAlreadyInCatalogue(
+  candidates: readonly OfficialPageReviewCandidate[],
+) {
+  return uniqueOfficialPageReviewCandidates(candidates)
+    .filter((candidate) => candidate.catalogueMatch !== null);
+}
+
 export function removeCandidatesAlreadyInDiscoveryQueue(
   candidates: readonly OfficialPageReviewCandidate[],
   reviewedSourceUrls: readonly string[],
 ) {
   const reviewed = new Set(reviewedSourceUrls);
-  return uniqueOfficialPageReviewCandidates(candidates)
+  return candidatesAwaitingOfficialPageReview(candidates)
     .filter((candidate) => !reviewed.has(candidate.sourceUrl));
 }

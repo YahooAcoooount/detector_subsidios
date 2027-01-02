@@ -9,11 +9,14 @@ import {
   inventoryIcetexScholarships,
 } from "../../src/services/sources/official-page-discovery";
 import {
+  candidatesAlreadyInCatalogue,
+  candidatesAwaitingOfficialPageReview,
   officialPageReviewCandidates,
   officialProgramLeads,
   removeCandidatesAlreadyInDiscoveryQueue,
   uniqueOfficialPageReviewCandidates,
 } from "../../src/services/sources/official-page-review";
+import { icetexChinaEdition, icetexChinaRounds } from "../../src/services/sources/icetex-china";
 
 const rentaJovenFixture = await readFile("tests/fixtures/official-pages/renta-joven.html", "utf8");
 const rentaCiudadanaFixture = await readFile("tests/fixtures/official-pages/renta-ciudadana.html", "utf8");
@@ -232,7 +235,10 @@ it("keeps verified and evergreen candidates in human review and deduplicates can
   expect(unique).toHaveLength(7);
   expect(unique.filter(({ programMode }) => programMode === "evergreen_entitlement")).toHaveLength(2);
   expect(unique.every(({ retrievedAt, reviewReason }) => retrievedAt && reviewReason.length > 0)).toBe(true);
-  expect(removeCandidatesAlreadyInDiscoveryQueue(unique, [unique[0].sourceUrl])).toHaveLength(6);
+  expect(candidatesAwaitingOfficialPageReview(unique)).toHaveLength(5);
+  expect(candidatesAlreadyInCatalogue(unique)).toHaveLength(2);
+  expect(candidatesAwaitingOfficialPageReview(unique).every(({ catalogueMatch }) => catalogueMatch === null)).toBe(true);
+  expect(removeCandidatesAlreadyInDiscoveryQueue(unique, [unique[0].sourceUrl])).toHaveLength(4);
   expect(officialProgramLeads).toHaveLength(3);
   expect(officialProgramLeads.map(({ relatedCatalogKey }) => relatedCatalogKey)).toContain(
     "icetex-pregrado-ies-publicas:2027-1",
@@ -241,13 +247,15 @@ it("keeps verified and evergreen candidates in human review and deduplicates can
     ?.reasonForReview).toContain("ya pasó");
 });
 
-it("keeps four source-reported-open ICETEX calls as review candidates without verified application links", () => {
+it("keeps ICETEX candidates' current source status separate from catalogue matches", () => {
   const currentCandidates = officialPageReviewCandidates.filter(({ canonicalProgramId }) =>
     canonicalProgramId.startsWith("icetex:"),
   );
 
   expect(currentCandidates).toHaveLength(4);
-  expect(currentCandidates.every((candidate) =>
+  expect(currentCandidates.filter(({ applicationStatus }) => applicationStatus === "source_reported_open")).toHaveLength(3);
+  expect(currentCandidates.filter(({ applicationStatus }) => applicationStatus === "unknown")).toHaveLength(1);
+  expect(currentCandidates.filter((candidate) => candidate.catalogueMatch === null).every((candidate) =>
     candidate.category === "education"
     && candidate.observedOn === "2027-01-01"
     && candidate.retrievedAt === "2027-01-01"
@@ -262,6 +270,20 @@ it("keeps four source-reported-open ICETEX calls as review candidates without ve
   );
   expect(chinaCalls).toHaveLength(2);
   expect(chinaCalls.every(({ benefitSummary }) => benefitSummary.includes("30 becas"))).toBe(true);
+  for (const candidate of chinaCalls) {
+    const catalogRound = icetexChinaRounds.find(({ sourceUrl }) => sourceUrl === candidate.sourceUrl);
+    expect(candidate.catalogueMatch).toMatchObject({
+      programId: catalogRound?.programId,
+      edition: icetexChinaEdition,
+    });
+  }
+  const doctorate = chinaCalls.find(({ candidateId }) => candidateId === "icetex-china-doctorate-2027");
+  expect(doctorate).toMatchObject({
+    applicationStatus: "unknown",
+    opensOn: null,
+    closesAt: null,
+  });
+  expect(doctorate?.reviewReason).toContain("desafío JavaScript");
 });
 
 it("keeps one discovery identity per official program page when its text changes", () => {

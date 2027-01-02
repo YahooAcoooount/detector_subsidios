@@ -263,13 +263,23 @@ it("upgrades a catalog at migration 0006 and records only verified round changes
       .filter(({ edition }) => edition === "2025 · Entrega de telas"))
       .toHaveLength(1);
 
-    expect(await seedOfficialStatusObservations(db)).toBe(13);
+    expect(await seedOfficialStatusObservations(db)).toBe(14);
     const persistedObservations = await db.select().from(programRoundStatusObservations);
-    expect(persistedObservations).toHaveLength(13);
+    expect(persistedObservations).toHaveLength(14);
     expect(persistedObservations.every(({ recordedAt, sourceUrl }) =>
       recordedAt instanceof Date && sourceUrl.startsWith("https://"))).toBe(true);
     expect(await seedOfficialStatusObservations(db)).toBe(0);
-    expect(await db.select().from(programRoundStatusObservations)).toHaveLength(13);
+    expect(await db.select().from(programRoundStatusObservations)).toHaveLength(14);
+    const senaHistory = await listProgramRoundStatusObservations(
+      db,
+      "fondo-emprender-sena",
+      "168 · Volver a Crecer",
+    );
+    expect(senaHistory).toMatchObject([{
+      status: "open",
+      observedOn: "2027-01-01",
+      sourceUrl: "https://www.fondoemprender.com/DocsConvocatoriasNacionales/2026/Diciembre/Adenda%20No%2001%20-%20Convocatoria%20No%20168%20-%20Volver%20a%20Crecer%201.pdf",
+    }]);
     const icetexHistory = await listProgramRoundStatusObservations(
       db,
       "icetex-pregrado-talento-stem",
