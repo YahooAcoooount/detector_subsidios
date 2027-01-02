@@ -133,7 +133,7 @@ it("amplía búsquedas categorizadas de metadatos y deduplica datasets licenciad
 });
 
 it("omite fuentes no oficiales, sin licencia explícita o con indicadores de datos personales", async () => {
-  const { candidates, skipped } = await discoverOpportunitySourceCandidates(async () => response([
+  const { candidates, skipped, skippedReasons } = await discoverOpportunitySourceCandidates(async () => response([
     dataset({ domain: "otro.gov.co" }),
     dataset({ id: "ijkl-9012", license: "No especificada" }),
     dataset({ id: "mnop-3456", columns: ["id_persona", "estado"] }),
@@ -142,6 +142,12 @@ it("omite fuentes no oficiales, sin licencia explícita o con indicadores de dat
 
   expect(candidates).toEqual([]);
   expect(skipped).toBe(4 * opportunityDiscoverySearchTerms.length);
+  expect(skippedReasons).toEqual({
+    non_allowlisted_domain: opportunityDiscoverySearchTerms.length,
+    license_unverified: opportunityDiscoverySearchTerms.length,
+    possible_personal_data: opportunityDiscoverySearchTerms.length,
+    not_a_dataset: opportunityDiscoverySearchTerms.length,
+  });
 });
 
 it("omite datasets cuyos campos indican nombres o atributos personales", async () => {
@@ -152,6 +158,37 @@ it("omite datasets cuyos campos indican nombres o atributos personales", async (
 
   expect(candidates).toEqual([]);
   expect(skipped).toBe(2 * opportunityDiscoverySearchTerms.length);
+});
+
+it("keeps program metadata for protected populations but still filters sensitive schema fields", async () => {
+  const { candidates, skipped, skippedReasons } = await discoverOpportunitySourceCandidates(
+    async () => response([
+      dataset({
+        id: "uvwx-1234",
+        name: "Programa de apoyo para personas con discapacidad",
+        attribution: "Secretaría de Inclusión",
+      }),
+      dataset({
+        id: "yzab-5678",
+        name: "Apoyo municipal para víctimas",
+        attribution: "Alcaldía",
+        columns: ["programa", "edad"],
+      }),
+      dataset({
+        id: "cdef-1122",
+        name: "Apoyo para personas mayores",
+        attribution: "Secretaría de Inclusión",
+        columns: ["nombre_beneficiario"],
+      }),
+    ]),
+    async () => {},
+  );
+
+  expect(candidates.map(({ id }) => id)).toEqual(["uvwx-1234"]);
+  expect(skipped).toBe(2 * opportunityDiscoverySearchTerms.length);
+  expect(skippedReasons).toEqual({
+    possible_personal_data: 2 * opportunityDiscoverySearchTerms.length,
+  });
 });
 
 it("no envía atribuciones que no identifican una entidad institucional", async () => {

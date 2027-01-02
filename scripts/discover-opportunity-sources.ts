@@ -4,6 +4,7 @@ async function main() {
   const {
     candidates,
     skipped,
+    skippedReasons,
     searches,
     metadataSearchesByCategory,
     metadataCandidatesByCategory,
@@ -21,6 +22,7 @@ async function main() {
     ].join("\t"));
   }
   console.log(`Búsquedas: ${searches}; datasets con licencia reconocida y sin indicadores de PII: ${candidates.length}; omitidos: ${skipped}.`);
+  console.log(`Motivos de omisión: ${JSON.stringify(skippedReasons)}.`);
   console.log(`Búsquedas de metadatos por categoría: ${JSON.stringify(metadataSearchesByCategory)}.`);
   console.log(`Datasets candidatos deduplicados por categoría: ${JSON.stringify(metadataCandidatesByCategory)}.`);
 }
