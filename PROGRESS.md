@@ -1,5 +1,15 @@
 # Progreso
 
+## 1 de enero de 2027 · Búsqueda amplia de apoyo estudiantil y cooperativo
+
+- Base exacta: `1c33e3cab06e57b2ac363bccc744d1a2aa1611ab` (`origin/main`). Rama aislada: `sevencallturtle-ops-continue-broad-aid-discovery`. Commit de código y pruebas: `398049483e82af0bac6ed4755f2e648e2372e672`.
+- Se amplía la búsqueda Socrata programada de 46 a **54 términos** con pistas separadas para bienestar/permanencia universitaria y ayuda cooperativa no crediticia, además de búsquedas dirigidas a transferencias de hogares, mejoramiento de vivienda, emprendimiento y apoyo municipal. La búsqueda de crédito cooperativo queda separada de los auxilios. No se habilitan fuentes nuevas ni se relajan licencias, filtros de PII, límites o revisión humana.
+- Resultado de catálogo y cola de esta entrega: **0** oportunidades nuevas en catálogo; **0** candidatos nuevos generados o persistidos, porque no se ejecutó descubrimiento en vivo. No se consultó la cola dinámica de la base de datos. El inventario curado existente en código sigue en **2** pistas evergreen y **7** pistas oficiales en revisión; estos totales no son altas de esta entrega.
+- Validación: `npm exec --no -- vitest run tests/unit/opportunity-discovery.test.ts tests/unit/discovery-source-registry.test.ts` — **15/15**; `npm run lint` — pasa; `npm run typecheck` — pasa; `npm run build` — pasa; `git diff --check` — pasa. `npm ci --no-audit --no-fund` restauró 440 paquetes. La suite unitaria completa y E2E no se ejecutaron. El check Vercel del PR falla con `Authorization required to deploy`; esta sesión no desplegó.
+- No se llamaron fuentes reales ni Gemini, ni se conectó a una base remota, aplicaron migraciones o hizo despliegue. Push directo al repositorio canónico recibió HTTP 403; el mismo commit fue publicado en el fork `sevencallturtle-ops/detector_subsidios` bajo la identidad autorizada. El PR [#143](https://github.com/YahooAcoooount/detector_subsidios/pull/143) está abierto contra `main`, con autor verificado `sevencallturtle-ops`; no se fusionó.
+- Se revisó el worktree previo `crazyturtleseven-arch-broad-aid-discovery-pipeline`: estaba limpio y su commit está contenido en el `main` actual; no había cambios locales adicionales que recuperar.
+- Siguientes pasos: revisar el PR y sus checks; aplicar las migraciones `0019`–`0022` solo en una base autorizada y observar una corrida programada; ampliar fuentes solo cuando los permisos/licencias de automatización estén documentados.
+
 ## 1 de enero de 2027 · Salud de fuentes y priorización de revisión
 
 - Base final de la rama: `f7d23e00da3f3049b283d3b3992d9dc935230158` (`main`). La rama comenzó sobre `24f4ede4c8119dbe944f46586ea1b839cd29e366`; el PR #141 se integró remotamente a mitad del trabajo y se rebasó esta rama sobre el nuevo `main` sin que esta sesión lo fusionara. El commit de implementación probado y HEAD al abrir el PR #142 fue `c69d9673da5ba1905a2a8241c17a462409b46d45`; rama `crazyturtleseven-arch-automated-aid-candidate-pipeline`, fork `crazyturtleseven-arch/detector_subsidios`.

@@ -55,10 +55,17 @@ it("amplía búsquedas categorizadas de metadatos y deduplica datasets licenciad
   expect(opportunityDiscoverySearchTerms).toEqual(expect.arrayContaining([
     "becas universitarias",
     "crédito cooperativo",
+    "bienestar universitario",
+    "auxilio educativo cooperativa",
+    "fondo de solidaridad cooperativa",
     "transferencia hogares",
+    "transferencias monetarias hogares",
     "subsidio arrendamiento",
+    "subsidio mejoramiento vivienda",
     "capital semilla emprendimiento",
+    "capital semilla para emprendimiento",
     "programa municipal ayudas",
+    "apoyo económico municipal",
     "apoyo adulto mayor",
     "apoyo víctimas conflicto",
     "seguridad alimentaria",
@@ -66,15 +73,18 @@ it("amplía búsquedas categorizadas de metadatos y deduplica datasets licenciad
     "apoyo rural campesinos",
     "emprendimiento mujeres",
   ]));
-  expect(searches).toBe(46);
+  expect(searches).toBe(54);
   expect(sourceObservation).toMatchObject({
     sourceId: "datos-gov-co-catalog",
-    checked: 46,
+    checked: 54,
     candidatesFound: 2,
     errorCode: null,
   });
   expect(metadataSearchesByCategory).toMatchObject({
     education: expect.any(Number),
+    student_support: expect.any(Number),
+    cooperative_aid: expect.any(Number),
+    cooperative_finance: expect.any(Number),
     household_support: expect.any(Number),
     housing: expect.any(Number),
     entrepreneurship: expect.any(Number),
@@ -100,6 +110,9 @@ it("amplía búsquedas categorizadas de metadatos y deduplica datasets licenciad
   expect(candidates).toHaveLength(2);
   expect(metadataCandidatesByCategory).toMatchObject({
     education: 2,
+    student_support: 2,
+    cooperative_aid: 2,
+    cooperative_finance: 2,
     household_support: 2,
     housing: 2,
     entrepreneurship: 2,

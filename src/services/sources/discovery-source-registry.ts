@@ -51,6 +51,7 @@ export const discoverySourceRegistry: readonly DiscoveryRegistryEntry[] = [
     categories: [
       "grants",
       "scholarships",
+      "student-support",
       "university-discounts",
       "cooperative-aid",
       "household-transfers",
