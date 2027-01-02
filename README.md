@@ -11,6 +11,8 @@ Proyecto de catálogo público y asistente de compatibilidad para oportunidades 
 
 La rama inicial es `main`.
 
+El flujo programado de Gemini guarda en la cola persistente todos los candidatos de fuentes que descubre y deduplica; solo clasifica hasta tres por corrida. Los que quedan pendientes siguen visibles en `/fuentes/revision` y pueden procesarse en una corrida posterior. La cola no publica oportunidades automáticamente.
+
 ## Desarrollo local
 
 Requiere Node.js 20.19 o superior. Ejecuta `npm ci` y `npm run dev`, y abre http://localhost:3000. Las páginas iniciales funcionan con estados vacíos.

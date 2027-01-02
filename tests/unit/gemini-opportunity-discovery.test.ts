@@ -221,6 +221,36 @@ it("uses only the first configured key for every item in one run", async () => {
   ]);
 });
 
+it("queues every unique discovery candidate while respecting the per-run analysis limit", async () => {
+  const store = new MemoryStore();
+  const discoveredCandidates = [
+    { ...candidate, id: "aaaa-1111", url: "https://www.datos.gov.co/d/aaaa-1111" },
+    { ...candidate, id: "bbbb-2222", url: "https://www.datos.gov.co/d/bbbb-2222" },
+    { ...candidate, id: "cccc-3333", url: "https://www.datos.gov.co/d/cccc-3333" },
+    { ...candidate, id: "dddd-4444", url: "https://www.datos.gov.co/d/dddd-4444" },
+    { ...candidate, id: "eeee-5555", url: "https://www.datos.gov.co/d/eeee-5555" },
+  ];
+  let analyzeCalls = 0;
+  const result = await runGeminiOpportunityDiscovery(store, options({
+    discover: async () => discoveredCandidates,
+    maxItems: 2,
+    analyze: async (source, observedAt) => {
+      analyzeCalls += 1;
+      return proposal(source, observedAt);
+    },
+  }));
+
+  expect(result).toMatchObject({
+    status: "completed",
+    candidatesFound: 5,
+    candidatesQueued: 5,
+    processed: 2,
+  });
+  expect(analyzeCalls).toBe(2);
+  expect(store.items.size).toBe(5);
+  expect([...store.items.values()].filter(({ status }) => status === "pending")).toHaveLength(3);
+});
+
 it("deduplicates source URL snapshots before enqueueing", () => {
   const duplicate = discoverySourceItem({ ...candidate, evidenceText: candidate.evidenceText });
   expect(deduplicateDiscoveryItems([item, duplicate])).toEqual([item]);

@@ -603,8 +603,7 @@ export async function runGeminiOpportunityDiscovery(
       sourceObservations = discovery.metrics.sourceObservations ?? [];
     }
     candidatesFound = candidates.length;
-    const items = deduplicateDiscoveryItems(candidates.map(discoverySourceItem))
-      .slice(0, options.maxItems ?? GEMINI_DISCOVERY_MAX_ITEMS);
+    const items = deduplicateDiscoveryItems(candidates.map(discoverySourceItem));
     candidatesQueued = items.length;
     await store.enqueue(items, startedAt);
     const pending = await store.pending(options.maxItems ?? GEMINI_DISCOVERY_MAX_ITEMS);
