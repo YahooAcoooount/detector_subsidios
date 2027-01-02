@@ -187,6 +187,10 @@ export default async function Page() {
                       : "desconocido"}
                 </p>
                 <p>{candidate.reviewReason}</p>
+                <p>
+                  Observado: {candidate.observedOn} · cierre publicado: {candidate.closesAt ?? "No publicado"}
+                  {" · "}enlace directo de postulación: {candidate.applicationUrl ?? "No verificado"}
+                </p>
                 <OfficialSourceLink href={candidate.sourceUrl} className="font-semibold text-[var(--green)] underline underline-offset-4">
                   Revisar fuente oficial
                 </OfficialSourceLink>
