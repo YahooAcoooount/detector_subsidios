@@ -4,7 +4,7 @@ Propuesta para aprobación · 25 de noviembre de 2026
 
 ## Cola activa
 
-Actualizada el 2 de enero de 2027. Los PR #139–#151 están integrados en `main`; el PR #151 se integró en el merge `f93c2f5` (HEAD del PR `45119df01181a03982dedc3ee621c86d9f20a5d4`). Esta continuación parte de `main` en una rama aislada. Revisa [PROGRESS.md](PROGRESS.md) para el alcance, la validación, los conteos y el siguiente paso.
+Actualizada el 2 de enero de 2027. Los PR #139–#152 están integrados en `main`; el PR #152 se integró con HEAD `c566af8d92e41f5567835bad43d8f800daf451cb` (merge en este worktree `632db8264586f7b290eaa12bf8079fc0baa2dd9b`). Esta continuación parte de esa base en una rama aislada. Revisa [PROGRESS.md](PROGRESS.md) para el alcance, la validación, los conteos y el siguiente paso.
 
 | Orden | Estado | Tarea | Resultado verificable |
 | --- | --- | --- | --- |
@@ -21,7 +21,8 @@ Actualizada el 2 de enero de 2027. Los PR #139–#151 están integrados en `main
 | 11 | Integrado · #149 | Persistir todos los candidatos únicos de cada corrida antes de aplicar el límite de clasificación, sin elevar la cuota ni publicar automáticamente. | PR [#149](https://github.com/YahooAcoooount/detector_subsidios/pull/149), autor `Andr3sYah`, destino `main`, integrado en `0db3153fd14e456f4bb4e13df5142706eee416fd`. |
 | 12 | Integrado · #150 | Registrar decisiones humanas auditables para candidatos persistidos, con evidencia HTTPS institucional; reabrir la cola si cambia el extracto revisado y mantener toda decisión fuera del catálogo. | PR [#150](https://github.com/YahooAcoooount/detector_subsidios/pull/150), autor `Andr3sYah`, destino `main`; merge `441bd6b575f0e4de8d3c9635df298f5dcb858adc`. |
 | 13 | Integrado · #151 | Hacer utilizable la cola humana de candidatos persistidos con paginación real y un enlace al workflow de revisión del repositorio canónico. | PR [#151](https://github.com/YahooAcoooount/detector_subsidios/pull/151), autor `Andr3sYah`, integrado en `f93c2f5`; HEAD del PR `45119df01181a03982dedc3ee621c86d9f20a5d4`. |
-| 14 | PR abierto · #152 | Dejar instrucciones operativas inequívocas para registrar una decisión humana y el prerrequisito de base de datos. | PR [#152](https://github.com/YahooAcoooount/detector_subsidios/pull/152), autor `Andr3sYah`, destino `main`. README documenta la ruta de Actions y el bloqueo por migraciones `0019`–`0023`; no ejecutar la acción ni tocar una base remota hasta tener autorización. |
+| 14 | Integrado · #152 | Dejar instrucciones operativas inequívocas para registrar una decisión humana y el prerrequisito de base de datos. | PR [#152](https://github.com/YahooAcoooount/detector_subsidios/pull/152), autor `Andr3sYah`, destino `main`, merged con HEAD `c566af8d92e41f5567835bad43d8f800daf451cb`. README documenta la ruta de Actions y el bloqueo por migraciones `0019`–`0023`; no ejecutar la acción ni tocar una base remota hasta tener autorización. |
+| 15 | PR abierto · #153 | Hacer visible por categoría el motivo de omisión de metadatos en los descubridores local y programado, sin cambiar búsquedas ni filtros. | PR [#153](https://github.com/YahooAcoooount/detector_subsidios/pull/153), autor `Andr3sYah`, destino `main`. Las métricas categorizadas están cubiertas por pruebas; el total de candidatos y los filtros de privacidad/licencia permanecen intactos. |
 
 No se ejecutó el lote programado contra Socrata/Gemini ni se consultó una base remota. Se revisaron manualmente páginas oficiales públicas y se guardaron extractos acotados como fixtures; no se accedió a formularios, no se aplicaron migraciones ni hubo despliegue. Ver [PROGRESS.md](PROGRESS.md) para la evidencia, la validación y el destino de publicación.
 

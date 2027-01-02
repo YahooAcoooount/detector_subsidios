@@ -52,6 +52,7 @@ async function main() {
           skippedReasons,
           metadataSearchesByCategory: socrata.metadataSearchesByCategory,
           metadataCandidatesByCategory: socrata.metadataCandidatesByCategory,
+          metadataSkippedReasonsByCategory: socrata.metadataSkippedReasonsByCategory,
           sourceObservations: [
             ...officialPages.sourceObservations,
             socrata.sourceObservation,

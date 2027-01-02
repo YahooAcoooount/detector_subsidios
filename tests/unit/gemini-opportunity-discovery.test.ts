@@ -267,6 +267,7 @@ it("returns source health and keeps every classified candidate in human review",
         skippedReasons: {},
         metadataSearchesByCategory: {},
         metadataCandidatesByCategory: {},
+        metadataSkippedReasonsByCategory: {},
         sourceObservations: [{
           sourceId: "datos-gov-co-catalog",
           checked: 46,
@@ -354,6 +355,7 @@ it("reports discovery coverage and classified benefit types separately", async (
         skippedReasons: {},
         metadataSearchesByCategory: { education: 12, housing: 4 },
         metadataCandidatesByCategory: { education: 2, housing: 1 },
+        metadataSkippedReasonsByCategory: { education: { possible_personal_data: 3 } },
       },
     }),
   }));
@@ -365,6 +367,7 @@ it("reports discovery coverage and classified benefit types separately", async (
     candidatesFound: 1,
     metadataSearchesByCategory: { education: 12, housing: 4 },
     metadataCandidatesByCategory: { education: 2, housing: 1 },
+    metadataSkippedReasonsByCategory: { education: { possible_personal_data: 3 } },
     candidatesClassifiedByBenefitType: { scholarship: 1 },
     candidatesAwaitingHumanReview: 1,
     candidatesPublished: 0,

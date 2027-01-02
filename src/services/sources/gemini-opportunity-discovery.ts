@@ -172,6 +172,7 @@ export type DiscoveryBatchMetrics = {
   skippedReasons: Record<string, number>;
   metadataSearchesByCategory: Record<string, number>;
   metadataCandidatesByCategory: Record<string, number>;
+  metadataSkippedReasonsByCategory: Record<string, Record<string, number>>;
   sourceObservations?: DiscoverySourceObservation[];
 };
 
@@ -568,6 +569,7 @@ export async function runGeminiOpportunityDiscovery(
       skippedReasons: {},
       metadataSearchesByCategory: {},
       metadataCandidatesByCategory: {},
+      metadataSkippedReasonsByCategory: {},
       candidatesClassifiedByBenefitType: {},
       officialCitationCoverage: null,
       sourceHealth: buildDiscoverySourceHealth([]),
@@ -586,6 +588,7 @@ export async function runGeminiOpportunityDiscovery(
   const skippedReasons: Record<string, number> = {};
   const metadataSearchesByCategory: Record<string, number> = {};
   const metadataCandidatesByCategory: Record<string, number> = {};
+  const metadataSkippedReasonsByCategory: Record<string, Record<string, number>> = {};
   const candidatesClassifiedByBenefitType: Record<string, number> = {};
   let sourceObservations: DiscoverySourceObservation[] = [];
   let citationCount = 0;
@@ -600,6 +603,7 @@ export async function runGeminiOpportunityDiscovery(
       Object.assign(skippedReasons, discovery.metrics.skippedReasons);
       Object.assign(metadataSearchesByCategory, discovery.metrics.metadataSearchesByCategory);
       Object.assign(metadataCandidatesByCategory, discovery.metrics.metadataCandidatesByCategory);
+      Object.assign(metadataSkippedReasonsByCategory, discovery.metrics.metadataSkippedReasonsByCategory);
       sourceObservations = discovery.metrics.sourceObservations ?? [];
     }
     candidatesFound = candidates.length;
@@ -674,6 +678,7 @@ export async function runGeminiOpportunityDiscovery(
     skippedReasons,
     metadataSearchesByCategory,
     metadataCandidatesByCategory,
+    metadataSkippedReasonsByCategory,
     candidatesClassifiedByBenefitType,
     officialCitationCoverage: citationCount === 0 ? null : citedCount / citationCount,
     sourceHealth: buildDiscoverySourceHealth(sourceObservations),

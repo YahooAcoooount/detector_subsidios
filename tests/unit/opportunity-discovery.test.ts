@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   discoverOpportunitySourceCandidates,
+  opportunityDiscoverySearchCategories,
   opportunityDiscoverySearchTerms,
 } from "../../src/services/sources/opportunity-discovery";
 
@@ -133,7 +134,7 @@ it("amplía búsquedas categorizadas de metadatos y deduplica datasets licenciad
 });
 
 it("omite fuentes no oficiales, sin licencia explícita o con indicadores de datos personales", async () => {
-  const { candidates, skipped, skippedReasons } = await discoverOpportunitySourceCandidates(async () => response([
+  const { candidates, skipped, skippedReasons, metadataSkippedReasonsByCategory } = await discoverOpportunitySourceCandidates(async () => response([
     dataset({ domain: "otro.gov.co" }),
     dataset({ id: "ijkl-9012", license: "No especificada" }),
     dataset({ id: "mnop-3456", columns: ["id_persona", "estado"] }),
@@ -147,6 +148,12 @@ it("omite fuentes no oficiales, sin licencia explícita o con indicadores de dat
     license_unverified: opportunityDiscoverySearchTerms.length,
     possible_personal_data: opportunityDiscoverySearchTerms.length,
     not_a_dataset: opportunityDiscoverySearchTerms.length,
+  });
+  expect(metadataSkippedReasonsByCategory.education).toEqual({
+    non_allowlisted_domain: opportunityDiscoverySearchCategories.education.length,
+    license_unverified: opportunityDiscoverySearchCategories.education.length,
+    possible_personal_data: opportunityDiscoverySearchCategories.education.length,
+    not_a_dataset: opportunityDiscoverySearchCategories.education.length,
   });
 });
 
