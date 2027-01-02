@@ -29,12 +29,22 @@ function localDateTime(date: Date) {
   }).format(date);
 }
 
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ reviewPage?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const requestedPage = Array.isArray(params.reviewPage) ? params.reviewPage[0] : params.reviewPage;
+  const parsedPage = requestedPage && /^[1-9]\d{0,5}$/.test(requestedPage)
+    ? Number(requestedPage)
+    : 1;
+  const invalidPage = requestedPage !== undefined && parsedPage === 1 && requestedPage !== "1";
   const db = process.env.DATABASE_URL?.trim() ? connectDatabase() : null;
   const queues = db
     ? await Promise.all([
         listPendingSourceMonitorReviews(db),
-        listOpportunityDiscoveryReviews(db),
+        listOpportunityDiscoveryReviews(db, { page: parsedPage }),
       ])
     : [
         { kind: "unconfigured" as const },
@@ -85,6 +95,34 @@ export default async function Page() {
         Los registros de esta cola son candidatos extraídos de fuentes oficiales o metadatos de Datos.gov.co.
         No son oportunidades verificadas, no cambian estados y no se publican en el catálogo sin revisión humana.
       </p>
+      {invalidPage ? (
+        <p className="directory-notice mt-4">El número de página no es válido; se muestra la primera página.</p>
+      ) : null}
+      {discoveryQueue.kind === "ready" ? (
+        <nav className="mt-4 flex flex-wrap items-center gap-3" aria-label="Paginación de propuestas">
+          <p aria-live="polite">
+            {discoveryQueue.total === 0
+              ? "No hay propuestas guardadas."
+              : `Página ${discoveryQueue.page} de ${discoveryQueue.totalPages} · ${discoveryQueue.total} propuestas en total`}
+          </p>
+          {discoveryQueue.page > 1 ? (
+            <a
+              href={`?reviewPage=${discoveryQueue.page - 1}`}
+              className="font-semibold text-[var(--green)] underline underline-offset-4"
+            >
+              Anteriores
+            </a>
+          ) : null}
+          {discoveryQueue.page < discoveryQueue.totalPages ? (
+            <a
+              href={`?reviewPage=${discoveryQueue.page + 1}`}
+              className="font-semibold text-[var(--green)] underline underline-offset-4"
+            >
+              Siguientes
+            </a>
+          ) : null}
+        </nav>
+      ) : null}
       {nextCandidateReviews.length > 0 ? (
         <section className="mt-4 rounded-xl border border-[var(--line)] bg-white p-4">
           <h3 className="text-lg font-semibold">Siguientes candidatos para revisar</h3>
@@ -316,7 +354,7 @@ export default async function Page() {
         {" "}Las decisiones de candidatos se guardan en un historial auditable y no publican oportunidades. Para registrar una decisión
         {" "}con el permiso de escritura del repositorio, usa el{" "}
         <a
-          href="https://github.com/Andr3sPA/detector_subsidios/actions/workflows/source-sync.yml"
+          href="https://github.com/YahooAcoooount/detector_subsidios/actions/workflows/source-sync.yml"
           className="font-semibold text-[var(--green)] underline underline-offset-4"
         >
           workflow restringido de revisión en GitHub Actions

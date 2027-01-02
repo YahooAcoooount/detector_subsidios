@@ -1,5 +1,14 @@
 # Progreso
 
+## 2 de enero de 2027 · Cola paginada de revisión de oportunidades
+
+- Base exacta: `441bd6b575f0e4de8d3c9635df298f5dcb858adc` (`main`, merge del PR #150); rama de trabajo `andr3syah-candidate-review-flow`.
+- Hallazgo: la vista de `/fuentes/revision` cargaba como máximo 100 candidatos sin indicar el total ni ofrecer páginas siguientes. El enlace al workflow de revisión utilizaba un alias de repositorio que GitHub redirige, en vez del destino canónico `YahooAcoooount/detector_subsidios`.
+- Cambio: la consulta entrega páginas de 25 con conteo total, mantiene primero los candidatos que requieren revisión y conserva la selección prioritaria de los tres siguientes. La página expone páginas anterior/siguiente y el total; el enlace apunta al workflow en el repositorio canónico. Las decisiones siguen append-only, auditables y separadas del catálogo; no se añade una ruta pública de escritura ni una promoción automática.
+- Validación: pruebas enfocadas de descubrimiento y auditoría **28/28**; E2E de la sección de revisión en desktop y móvil **2/2**; lint, typecheck, build y `git diff --check` pasan. Suite completa **181/183**: fallan dos aserciones preexistentes en `tests/unit/transferencias-page.test.tsx`, no relacionadas con este cambio.
+- Límites de esta continuación: no se leyó `.env` ni secretos, no se consultó la base remota, no se ejecutó Gemini, no se aplicaron migraciones, no se visitaron formularios y no se desplegó. La cola real sigue sin medir; la migración `0023` continúa pendiente de aplicación en un entorno autorizado.
+- Siguiente paso: crear el PR hacia `main` con la cuenta `Andr3sYah`; no hacer merge.
+
 ## 2 de enero de 2027 · Decisiones humanas auditables para la cola persistida
 
 - Base exacta: `0db3153fd14e456f4bb4e13df5142706eee416fd` (`origin/main`, integración de PR #149). HEAD de implementación validado: `06cdab7a050bf7d984e814e9189ffc1fc7ec4e15`; rama `andr3syah-advance-persisted-discovery-review`.

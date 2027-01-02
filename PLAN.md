@@ -4,7 +4,7 @@ Propuesta para aprobación · 25 de noviembre de 2026
 
 ## Cola activa
 
-Actualizada el 2 de enero de 2027. Los PR #139–#149 están integrados en `main`; el merge de #149 es `0db3153fd14e456f4bb4e13df5142706eee416fd`. Esta continuación parte de esa base exacta en la rama aislada `andr3syah-advance-persisted-discovery-review`. Revisa [PROGRESS.md](PROGRESS.md) para el alcance, la validación, los conteos y el siguiente paso.
+Actualizada el 2 de enero de 2027. Los PR #139–#150 están integrados en `main`; el merge de #150 es `441bd6b575f0e4de8d3c9635df298f5dcb858adc`. Esta continuación parte de esa base exacta en la rama aislada `andr3syah-candidate-review-flow`. Revisa [PROGRESS.md](PROGRESS.md) para el alcance, la validación, los conteos y el siguiente paso.
 
 | Orden | Estado | Tarea | Resultado verificable |
 | --- | --- | --- | --- |
@@ -19,7 +19,8 @@ Actualizada el 2 de enero de 2027. Los PR #139–#149 están integrados en `main
 | 9 | Pendiente · revisión humana | Verificar formularios, elegibilidad completa, condiciones y duplicados para candidatos existentes. | MEXT, Hungría y ambas becas CSC reportaron «Abierta» en las páginas ICETEX consultadas el 1 de enero de 2027; confirmar canales de postulación antes de promover. Las páginas de Prosperidad Social no demuestran una ventana vigente. |
 | 10 | Pendiente | Convertir solo oportunidades confirmadas en fichas del catálogo. | Cada alta tiene edición o condición evergreen y elegibilidad confirmadas, citas y duplicados revisados; jamás publicar directamente desde Gemini o fechas inferidas. |
 | 11 | Integrado · #149 | Persistir todos los candidatos únicos de cada corrida antes de aplicar el límite de clasificación, sin elevar la cuota ni publicar automáticamente. | PR [#149](https://github.com/YahooAcoooount/detector_subsidios/pull/149), autor `Andr3sYah`, destino `main`, integrado en `0db3153fd14e456f4bb4e13df5142706eee416fd`. |
-| 12 | PR abierto · #150 | Registrar decisiones humanas auditables para candidatos persistidos, con evidencia HTTPS institucional; reabrir la cola si cambia el extracto revisado y mantener toda decisión fuera del catálogo. | PR [#150](https://github.com/YahooAcoooount/detector_subsidios/pull/150), autor `Andr3sYah`, destino `main`; base `0db3153fd14e456f4bb4e13df5142706eee416fd`; HEAD completo al abrirlo `961b61092e1d503ebc770436258303a7ebe5ecd9`; implementación validada `06cdab7a050bf7d984e814e9189ffc1fc7ec4e15`. 28/28 pruebas enfocadas, lint, typecheck y build pasan. Suite completa: 181/183; dos fallas previas de `transferencias-page.test.tsx`. Altas públicas: 0; nuevos candidatos persistidos: 0; la cola dinámica no se consultó. |
+| 12 | Integrado · #150 | Registrar decisiones humanas auditables para candidatos persistidos, con evidencia HTTPS institucional; reabrir la cola si cambia el extracto revisado y mantener toda decisión fuera del catálogo. | PR [#150](https://github.com/YahooAcoooount/detector_subsidios/pull/150), autor `Andr3sYah`, destino `main`; merge `441bd6b575f0e4de8d3c9635df298f5dcb858adc`. |
+| 13 | En progreso | Hacer utilizable la cola humana de candidatos persistidos con paginación real y un enlace al workflow de revisión del repositorio canónico. | La lectura de revisión estaba limitada a los primeros 100 registros sin navegación; la página apuntaba al alias antiguo del repositorio. Validar conteos, paginación, URL y estados vacíos sin base remota. |
 
 No se ejecutó el lote programado contra Socrata/Gemini ni se consultó una base remota. Se revisaron manualmente páginas oficiales públicas y se guardaron extractos acotados como fixtures; no se accedió a formularios, no se aplicaron migraciones ni hubo despliegue. Ver [PROGRESS.md](PROGRESS.md) para la evidencia, la validación y el destino de publicación.
 
