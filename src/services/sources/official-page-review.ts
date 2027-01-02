@@ -7,7 +7,7 @@ export type OfficialPageReviewCandidate = {
   catalogueMatch: { programId: string; edition: string } | null;
   title: string;
   entity: string;
-  category: "education" | "housing" | "household-support" | "cooperative-support";
+  category: "education" | "housing" | "household-support" | "cooperative-support" | "older-adults";
   candidateClass: "subsidy" | "direct_benefit" | "generic_service" | "news" | "award" | "unclear";
   programMode: "evergreen_entitlement" | "time_limited_call" | "payment_cycle" | "informational" | "unknown";
   applicationStatus: "source_reported_open" | "source_reported_closed" | "unknown";
@@ -92,6 +92,38 @@ export const officialPageReviewCandidates: readonly OfficialPageReviewCandidate[
       "Los procesos de inscripción e ingreso al Programa son TOTALMENTE GRATUITOS y serán publicados por los canales oficiales de Prosperidad Social.",
     ],
     sourceUrl: "https://prosperidadsocial.gov.co/sgpp/transferencias/renta-joven/",
+  },
+  {
+    candidateId: "prosperidad-social-colombia-mayor-evergreen",
+    canonicalProgramId: "prosperidad-social:colombia-mayor",
+    editionId: null,
+    catalogueMatch: null,
+    title: "Colombia Mayor",
+    entity: "Prosperidad Social",
+    category: "older-adults",
+    candidateClass: "direct_benefit",
+    programMode: "evergreen_entitlement",
+    applicationStatus: "unknown",
+    benefitType: "subsidy",
+    benefitSummary: "Subsidio monetario para personas mayores; la ficha oficial reporta $80.000 para menores de 80 años, $225.000 para mayores de 80 y $130.000 en Bogotá para menores de 80, sin fecha de vigencia identificada.",
+    geography: "Colombia; asignación de cupos por municipio. Bogotá publica un valor distinto para menores de 80 años.",
+    sourceDate: null,
+    observedOn: "2027-01-02",
+    retrievedAt: "2027-01-02",
+    eligibilitySummary: "La página indica ciudadanía colombiana, residencia nacional durante 10 años, edad mínima tres años menor a la de pensión (reportada allí como 54 años para mujeres y 59 para hombres) y condiciones de ingresos/SISBÉN IV; confirmar vigencia de estos criterios.",
+    opensOn: null,
+    closesAt: null,
+    applicationUrl: null,
+    sharedCapacityGroup: null,
+    reviewReason: "La página oficial describe inscripción ante la alcaldía y priorización por cupos municipales, pero no publica una fecha de actualización ni una ventana vigente por municipio. Confirmar montos, requisitos, cupos y disponibilidad actuales antes de promover; no se afirma que haya inscripción abierta.",
+    evidence: [
+      "busca aumentar la protección a los adultos mayores por medio de la entrega de un subsidio económico",
+      "Cada beneficiario del programa recibe 80.000 pesos para personas menores de 80 años y 225.000 pesos para mayores de 80 años.",
+      "En la ciudad de Bogotá, gracias a un convenio que tenemos con la Alcaldía Mayor los adultos mayores menores de 80 años reciben 130.000 pesos.",
+      "La transferencia será mensual y los periodos de pago se informarán mes a mes.",
+      "cada municipio tiene un número de cupos establecidos para el programa; en la medida que estos se liberan, la asignación se realiza siguiendo en estricto orden los turnos asignados en cada ciclo.",
+    ],
+    sourceUrl: "https://prosperidadsocial.gov.co/colombia-mayor/",
   },
   {
     candidateId: "cooprudea-educational-credit-product",
@@ -269,6 +301,14 @@ export const officialPageReviewCandidates: readonly OfficialPageReviewCandidate[
     sourceUrl: "https://web.icetex.gov.co/es/-/doctorados-presenciales-china-2027",
   },
 ] as const;
+
+export const officialPageReviewCategoryLabels: Record<OfficialPageReviewCandidate["category"], string> = {
+  education: "educación",
+  housing: "vivienda",
+  "household-support": "apoyo a hogares",
+  "cooperative-support": "apoyo cooperativo",
+  "older-adults": "personas mayores",
+};
 
 export type OfficialProgramLead = {
   leadId: string;

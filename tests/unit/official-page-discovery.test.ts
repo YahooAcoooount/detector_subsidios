@@ -12,6 +12,7 @@ import {
   candidatesAlreadyInCatalogue,
   candidatesAwaitingOfficialPageReview,
   officialPageReviewCandidates,
+  officialPageReviewCategoryLabels,
   officialProgramLeads,
   removeCandidatesAlreadyInDiscoveryQueue,
   uniqueOfficialPageReviewCandidates,
@@ -20,6 +21,7 @@ import { icetexChinaEdition, icetexChinaRounds } from "../../src/services/source
 
 const rentaJovenFixture = await readFile("tests/fixtures/official-pages/renta-joven.html", "utf8");
 const rentaCiudadanaFixture = await readFile("tests/fixtures/official-pages/renta-ciudadana.html", "utf8");
+const colombiaMayorFixture = await readFile("tests/fixtures/official-pages/colombia-mayor.html", "utf8");
 const cooprudeaFixture = await readFile("tests/fixtures/official-pages/cooprudea-credito-educativo.html", "utf8");
 const icetexMextFixture = await readFile("tests/fixtures/official-pages/icetex-mext-2027.html", "utf8");
 const icetexChinaDoctorateFixture = await readFile("tests/fixtures/official-pages/icetex-china-doctorate-2027.html", "utf8");
@@ -79,6 +81,11 @@ it("matches the structured review candidates to saved official-page evidence", (
       candidateId: "prosperidad-social-renta-ciudadana-evergreen",
     },
     {
+      url: "https://prosperidadsocial.gov.co/colombia-mayor/",
+      html: colombiaMayorFixture,
+      candidateId: "prosperidad-social-colombia-mayor-evergreen",
+    },
+    {
       url: "https://cooprudea.coop/creditos/consumo-educativo/",
       html: cooprudeaFixture,
       candidateId: "cooprudea-educational-credit-product",
@@ -108,6 +115,9 @@ it("matches the structured review candidates to saved official-page evidence", (
   const cooperativeCredit = officialPageReviewCandidates.find(({ candidateId }) =>
     candidateId === "cooprudea-educational-credit-product",
   );
+  const colombiaMayor = officialPageReviewCandidates.find(({ candidateId }) =>
+    candidateId === "prosperidad-social-colombia-mayor-evergreen",
+  );
   const mext = officialPageReviewCandidates.find(({ candidateId }) =>
     candidateId === "icetex-japan-mext-japanese-studies-2027",
   );
@@ -116,6 +126,21 @@ it("matches the structured review candidates to saved official-page evidence", (
     benefitType: "cooperative_credit",
     applicationStatus: "unknown",
   });
+  expect(colombiaMayor).toMatchObject({
+    category: "older-adults",
+    candidateClass: "direct_benefit",
+    benefitType: "subsidy",
+    programMode: "evergreen_entitlement",
+    applicationStatus: "unknown",
+    sourceDate: null,
+    opensOn: null,
+    closesAt: null,
+    applicationUrl: null,
+    observedOn: "2027-01-02",
+    sourceUrl: "https://prosperidadsocial.gov.co/colombia-mayor/",
+  });
+  expect(colombiaMayor?.reviewReason).toContain("no se afirma que haya inscripción abierta");
+  expect(officialPageReviewCategoryLabels[colombiaMayor!.category]).toBe("personas mayores");
   expect(mext).toMatchObject({
     candidateClass: "direct_benefit",
     benefitType: "scholarship",
@@ -238,13 +263,13 @@ it("keeps verified and evergreen candidates in human review and deduplicates can
   const duplicate = { ...officialPageReviewCandidates[0], candidateId: "duplicate-copy" };
   const unique = uniqueOfficialPageReviewCandidates([...officialPageReviewCandidates, duplicate]);
 
-  expect(unique).toHaveLength(7);
-  expect(unique.filter(({ programMode }) => programMode === "evergreen_entitlement")).toHaveLength(2);
+  expect(unique).toHaveLength(8);
+  expect(unique.filter(({ programMode }) => programMode === "evergreen_entitlement")).toHaveLength(3);
   expect(unique.every(({ retrievedAt, reviewReason }) => retrievedAt && reviewReason.length > 0)).toBe(true);
-  expect(candidatesAwaitingOfficialPageReview(unique)).toHaveLength(5);
+  expect(candidatesAwaitingOfficialPageReview(unique)).toHaveLength(6);
   expect(candidatesAlreadyInCatalogue(unique)).toHaveLength(2);
   expect(candidatesAwaitingOfficialPageReview(unique).every(({ catalogueMatch }) => catalogueMatch === null)).toBe(true);
-  expect(removeCandidatesAlreadyInDiscoveryQueue(unique, [unique[0].sourceUrl])).toHaveLength(4);
+  expect(removeCandidatesAlreadyInDiscoveryQueue(unique, [unique[0].sourceUrl])).toHaveLength(5);
   expect(officialProgramLeads).toHaveLength(3);
   expect(officialProgramLeads.map(({ relatedCatalogKey }) => relatedCatalogKey)).toContain(
     "icetex-pregrado-ies-publicas:2027-1",
