@@ -1,4 +1,6 @@
+import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
+import { extractReadableOfficialPage } from "../../src/services/sources/official-page-discovery";
 import {
   assessProposal,
   deduplicateDiscoveryItems,
@@ -45,6 +47,7 @@ const candidate: OpportunitySourceCandidate = {
 };
 
 const item = discoverySourceItem(candidate);
+const cooprudeaFixture = await readFile("tests/fixtures/official-pages/cooprudea-credito-educativo.html", "utf8");
 
 function proposal(source: DiscoverySourceItem = item, observedAt = start): GeminiOpportunityProposal {
   const facts: Array<[GeminiOpportunityProposal["evidence"][number]["field"], string]> = [
@@ -497,18 +500,15 @@ it("keeps evergreen benefits without invented editions and does not infer an ope
     expect(assessedExpired.errorFlags).not.toContain("conflicting_dates");
   });
 
-  it("classifies institutional cooperative credit while requiring source-kind and date evidence", () => {
+  it("keeps source-backed cooperative financing distinct and incomplete without eligibility evidence", () => {
+    const page = extractReadableOfficialPage(cooprudeaFixture);
     const source: OpportunitySourceCandidate = {
       id: "cooprudea-credito-educativo",
       name: "Crédito Educativo Cooprudea",
       attribution: "Cooprudea",
       license: "No se presume licencia",
       url: "https://cooprudea.coop/creditos/consumo-educativo/",
-      evidenceText: [
-        "Crédito Educativo Cooprudea",
-        "Cooprudea financia matrícula universitaria mediante un crédito reembolsable.",
-        "El crédito está sujeto a evaluación.",
-      ].join("\n"),
+      evidenceText: page.text,
       retrievedAt: start.toISOString(),
       sourceKind: "official_html",
       permissionStatus: "facts_and_citations_only",
@@ -521,15 +521,15 @@ it("keeps evergreen benefits without invented editions and does not infer an ope
       canonicalUrl: sourceItem.sourceUrl,
       directSourceUrl: sourceItem.sourceUrl,
       candidateClass: "direct_benefit",
-      programMode: "evergreen_entitlement",
+      programMode: "informational",
       applicationStatus: "unknown",
       editionIdentifier: null,
       opensOn: null,
       closesAt: null,
       timeZone: null,
-      requirementsSummary: "Sujeto a evaluación.",
+      requirementsSummary: null,
       benefitType: "cooperative_credit",
-      coverageSummary: "Crédito para matrícula universitaria.",
+      coverageSummary: "Financia exclusivamente el valor de la matrícula.",
       region: null,
       actionUrl: null,
       sourceKind: "official_html",
@@ -540,11 +540,10 @@ it("keeps evergreen benefits without invented editions and does not infer an ope
         { field: "entity", quote: "Cooprudea" },
         { field: "canonicalUrl", quote: sourceItem.sourceUrl },
         { field: "directSourceUrl", quote: sourceItem.sourceUrl },
-        { field: "candidateClass", quote: "financia matrícula universitaria mediante un crédito reembolsable" },
-        { field: "programMode", quote: "crédito reembolsable" },
-        { field: "requirementsSummary", quote: "El crédito está sujeto a evaluación." },
-        { field: "benefitType", quote: "crédito reembolsable" },
-        { field: "coverageSummary", quote: "financia matrícula universitaria" },
+        { field: "candidateClass", quote: "Crédito Educativo Cooprudea: financia tu matrícula o la de tu familia" },
+        { field: "programMode", quote: "Dos formas de financiar tu estudio" },
+        { field: "benefitType", quote: "Crédito Educativo Cooprudea" },
+        { field: "coverageSummary", quote: "Financian exclusivamente el valor de la matrícula." },
         { field: "sourceKind", quote: "Tipo de fuente: official_html" },
       ],
       observedAt: start.toISOString(),
@@ -552,13 +551,16 @@ it("keeps evergreen benefits without invented editions and does not infer an ope
       errorFlags: [],
     });
 
-    expect(assessProposal(
+    const assessed = assessProposal(
       creditProposal,
       sourceItem.sourceExcerpt,
       sourceItem.sourceUrl,
       start,
       sourceItem.sourceKind,
-    ).errorFlags).toEqual([]);
+    );
+    expect(assessed.benefitType).toBe("cooperative_credit");
+    expect(assessed.applicationStatus).toBe("unknown");
+    expect(assessed.errorFlags).toContain("incomplete");
     expect(assessProposal(
       { ...creditProposal, sourceKind: "rss" },
       sourceItem.sourceExcerpt,

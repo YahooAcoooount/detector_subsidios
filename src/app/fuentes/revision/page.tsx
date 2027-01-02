@@ -131,12 +131,31 @@ export default async function Page() {
             <li key={candidate.candidateId} className="grid gap-2 py-4">
               <h3 className="text-xl font-semibold">{candidate.title}</h3>
               <p>
-                Revisión humana pendiente · beneficio permanente/continuo · estado de postulación desconocido
-                {" · "}clasificación: {candidate.candidateClass.replaceAll("_", " ")}
+                Revisión humana pendiente · {candidate.programMode.replaceAll("_", " ")}
+                {" · "}postulación: {candidate.applicationStatus === "source_reported_open"
+                  ? "la fuente reportaba abierta al consultarse; formulario no verificado"
+                  : candidate.applicationStatus === "source_reported_closed"
+                    ? "la fuente reportaba cerrada al consultarse"
+                    : "estado desconocido"}
+                {" · "}clasificación: {candidate.candidateClass.replaceAll("_", " ")} / {candidate.benefitType}
                 {" · "}sin licencia de reutilización asumida
               </p>
-              <p>Entidad: {candidate.entity} · elegibilidad: {candidate.eligibilitySummary}</p>
-              <p>Fecha publicada/actualizada en la fuente: {candidate.sourceDate ?? "No publicada"} · observado: {candidate.observedOn}</p>
+              <p>Entidad: {candidate.entity} · beneficio: {candidate.benefitSummary}</p>
+              <p>Elegibilidad: {candidate.eligibilitySummary ?? "No publicada"} · cobertura: {candidate.geography ?? "No publicada"}</p>
+              <p>
+                Apertura publicada: {candidate.opensOn ?? "No publicada"} · cierre publicado: {candidate.closesAt ?? "No publicado"}
+                {" · "}fecha de la fuente: {candidate.sourceDate ?? "No publicada"}
+              </p>
+              {candidate.sharedCapacityGroup ? (
+                <p>Grupo de cupos compartidos ({candidate.sharedCapacityGroup}): no sumar como cupos independientes.</p>
+              ) : null}
+              <p>{candidate.reviewReason}</p>
+              <p>Observado: {candidate.observedOn} · recuperado: {candidate.retrievedAt} · revisión: pendiente</p>
+              {candidate.applicationUrl ? (
+                <p>Enlace de postulación: {candidate.applicationUrl}</p>
+              ) : (
+                <p>Enlace directo de postulación: No verificado</p>
+              )}
               <ul className="list-disc space-y-1 pl-6 text-sm">
                 {candidate.evidence.map((quote) => <li key={quote}>Evidencia: “{quote}”</li>)}
               </ul>
@@ -219,9 +238,9 @@ export default async function Page() {
           ))}
         </ul>
       )}
-      <h2 className="mt-10 text-2xl font-semibold">Pistas que requieren confirmación</h2>
+      <h2 className="mt-10 text-2xl font-semibold">Fuentes y pistas sin ficha de oportunidad</h2>
       <p className="mt-2">
-        Estas pistas no se cuentan como nuevas oportunidades: pueden estar desactualizadas o coincidir con una edición ya catalogada.
+        Estas pistas no se cuentan como candidatas ni como oportunidades nuevas; pueden estar desactualizadas, carecer de datos de una edición o coincidir con el catálogo.
       </p>
       <ul className="mt-4 divide-y divide-[var(--line)]">
         {officialProgramLeads.map((lead) => (
