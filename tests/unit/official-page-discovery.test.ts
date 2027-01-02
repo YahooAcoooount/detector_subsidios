@@ -16,6 +16,9 @@ import {
 } from "../../src/services/sources/official-page-review";
 
 const rentaJovenFixture = await readFile("tests/fixtures/official-pages/renta-joven.html", "utf8");
+const rentaCiudadanaFixture = await readFile("tests/fixtures/official-pages/renta-ciudadana.html", "utf8");
+const cooprudeaFixture = await readFile("tests/fixtures/official-pages/cooprudea-credito-educativo.html", "utf8");
+const icetexMextFixture = await readFile("tests/fixtures/official-pages/icetex-mext-2027.html", "utf8");
 const icetexFixture = await readFile("tests/fixtures/official-pages/icetex-calendar.html", "utf8");
 
 it("inventories official ICETEX cards once and distinguishes URLs already in the curated catalog", async () => {
@@ -62,6 +65,55 @@ it("extracts a labeled Spanish update date from an official calendar fixture", (
   expect(page.sourceDate).toBe("2026-12-04");
   expect(page.text).toContain("IES públicas y privadas hasta 5 SMLMV");
   expect(page.text).not.toContain("console.log");
+});
+
+it("matches the structured review candidates to saved official-page evidence", () => {
+  const fixtures = [
+    {
+      url: "https://prosperidadsocial.gov.co/sgpp/transferencias/renta-ciudadana/",
+      html: rentaCiudadanaFixture,
+      candidateId: "prosperidad-social-renta-ciudadana-evergreen",
+    },
+    {
+      url: "https://cooprudea.coop/creditos/consumo-educativo/",
+      html: cooprudeaFixture,
+      candidateId: "cooprudea-educational-credit-product",
+    },
+    {
+      url: "https://web.icetex.gov.co/es/-/2027-becas-del-100-programas-presenciales-de-estudios-sobre-japon-dirigidas-a-estudiantes-de-pregrado-mext",
+      html: icetexMextFixture,
+      candidateId: "icetex-japan-mext-japanese-studies-2027",
+    },
+  ];
+
+  for (const fixture of fixtures) {
+    const candidate = officialPageReviewCandidates.find(({ candidateId }) =>
+      candidateId === fixture.candidateId,
+    );
+    const page = extractReadableOfficialPage(fixture.html);
+    expect(candidate?.sourceUrl).toBe(fixture.url);
+    expect(page.text.length).toBeLessThanOrEqual(2_000);
+    expect(candidate?.evidence.every((quote) => page.text.includes(quote))).toBe(true);
+  }
+
+  const cooperativeCredit = officialPageReviewCandidates.find(({ candidateId }) =>
+    candidateId === "cooprudea-educational-credit-product",
+  );
+  const mext = officialPageReviewCandidates.find(({ candidateId }) =>
+    candidateId === "icetex-japan-mext-japanese-studies-2027",
+  );
+  expect(cooperativeCredit).toMatchObject({
+    candidateClass: "direct_benefit",
+    benefitType: "cooperative_credit",
+    applicationStatus: "unknown",
+  });
+  expect(mext).toMatchObject({
+    candidateClass: "direct_benefit",
+    benefitType: "scholarship",
+    applicationStatus: "source_reported_open",
+    closesAt: "2027-01-21T17:00:00-05:00",
+    applicationUrl: null,
+  });
 });
 
 it("ignores invalid published dates instead of normalizing them", () => {
@@ -173,35 +225,43 @@ it("keeps other official pages when one source returns an HTTP error and reports
   ]);
 });
 
-it("keeps evergreen benefits in a human-review queue and deduplicates canonical program/edition IDs", () => {
+it("keeps verified and evergreen candidates in human review and deduplicates canonical program/edition IDs", () => {
   const duplicate = { ...officialPageReviewCandidates[0], candidateId: "duplicate-copy" };
   const unique = uniqueOfficialPageReviewCandidates([...officialPageReviewCandidates, duplicate]);
 
-  expect(unique).toHaveLength(2);
-  expect(unique.map(({ programMode, applicationStatus }) => [programMode, applicationStatus])).toEqual([
-    ["evergreen_entitlement", "unknown"],
-    ["evergreen_entitlement", "unknown"],
-  ]);
-  expect(removeCandidatesAlreadyInDiscoveryQueue(unique, [unique[0].sourceUrl])).toEqual([unique[1]]);
-  expect(officialProgramLeads).toHaveLength(7);
+  expect(unique).toHaveLength(7);
+  expect(unique.filter(({ programMode }) => programMode === "evergreen_entitlement")).toHaveLength(2);
+  expect(unique.every(({ retrievedAt, reviewReason }) => retrievedAt && reviewReason.length > 0)).toBe(true);
+  expect(removeCandidatesAlreadyInDiscoveryQueue(unique, [unique[0].sourceUrl])).toHaveLength(6);
+  expect(officialProgramLeads).toHaveLength(3);
   expect(officialProgramLeads.map(({ relatedCatalogKey }) => relatedCatalogKey)).toContain(
     "icetex-pregrado-ies-publicas:2027-1",
   );
+  expect(officialProgramLeads.find(({ leadId }) => leadId === "meta-mi-casa-segura-2026-2-live-form")
+    ?.reasonForReview).toContain("ya pasó");
 });
 
-it("keeps four current ICETEX calls as dated review leads pending direct application-link checks", () => {
-  const currentLeads = officialProgramLeads.filter(({ leadId }) => leadId.startsWith("icetex-")
-    && leadId !== "icetex-2027-1-private-sostenimiento-scope");
+it("keeps four source-reported-open ICETEX calls as review candidates without verified application links", () => {
+  const currentCandidates = officialPageReviewCandidates.filter(({ canonicalProgramId }) =>
+    canonicalProgramId.startsWith("icetex:"),
+  );
 
-  expect(currentLeads).toHaveLength(4);
-  expect(currentLeads.every((lead) =>
-    lead.category === "education"
-    && lead.observedOn === "2027-01-01"
-    && lead.relatedCatalogKey === null
-    && lead.reasonForReview.includes("enlace directo")
-    && lead.evidence.some((quote) => quote === "Estado de la convocatoria: Abierta")
-    && lead.evidence.some((quote) => quote.startsWith("Cierre: ")),
+  expect(currentCandidates).toHaveLength(4);
+  expect(currentCandidates.every((candidate) =>
+    candidate.category === "education"
+    && candidate.observedOn === "2027-01-01"
+    && candidate.retrievedAt === "2027-01-01"
+    && candidate.applicationStatus === "source_reported_open"
+    && candidate.applicationUrl === null
+    && candidate.reviewReason.includes("formulario")
+    && candidate.evidence.some((quote) => quote === "Estado de la convocatoria: Abierta")
+    && candidate.evidence.some((quote) => quote.startsWith("Cierre: ")),
   )).toBe(true);
+  const chinaCalls = currentCandidates.filter(({ sharedCapacityGroup }) =>
+    sharedCapacityGroup === "icetex-csc-china-2027-2028",
+  );
+  expect(chinaCalls).toHaveLength(2);
+  expect(chinaCalls.every(({ benefitSummary }) => benefitSummary.includes("30 becas"))).toBe(true);
 });
 
 it("keeps one discovery identity per official program page when its text changes", () => {
