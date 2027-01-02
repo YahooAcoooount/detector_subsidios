@@ -5,7 +5,9 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import {
   createOpportunityDiscoveryStore,
+  listOpportunityDiscoveryReviews,
   nextOpportunityDiscoveryCandidates,
+  recordOpportunityDiscoveryReview,
   type OpportunityDiscoveryReview,
 } from "../../src/repositories/gemini-opportunity-discovery";
 import {
@@ -35,6 +37,7 @@ it("selects the next human reviews by citation completeness and age", () => {
     updatedAt: string,
     status: OpportunityDiscoveryReview["status"] = "needs_review",
   ): OpportunityDiscoveryReview => ({
+    sourceItemKey: createHash("sha256").update(sourceKey).digest("hex"),
     sourceKey,
     sourceUrl: "https://prosperidadsocial.gov.co/sgpp/transferencias/renta-joven/",
     title: sourceKey,
@@ -48,6 +51,7 @@ it("selects the next human reviews by citation completeness and age", () => {
     isComplete,
     errorCode: null,
     updatedAt: new Date(updatedAt),
+    humanReview: null,
   });
   const reviews = [
     review("incomplete-old", false, "2026-12-01T00:00:00.000Z"),
@@ -159,6 +163,57 @@ it("atomically gates runs, checkpoints candidates, deduplicates, and keeps propo
     await store.checkpointBeforeCall(item.key, dueAt);
     await store.saveProposal(item.key, completeProposal(item), true, dueAt);
     expect(await store.pending(3)).toEqual([]);
+
+    const humanDecision = {
+      sourceItemKey: item.key,
+      decision: "needs_more_evidence",
+      note: "Falta verificar requisitos y vigencia en la fuente oficial.",
+      evidenceUrl: item.sourceUrl,
+      reviewedBy: "Andr3sYah",
+      workflowRunId: "123456789",
+    };
+    await expect(recordOpportunityDiscoveryReview(drizzle(postgres), {
+      ...humanDecision,
+      evidenceUrl: "http://www.datos.gov.co/d/abcd-1234",
+    })).rejects.toThrow("HTTPS");
+    await expect(recordOpportunityDiscoveryReview(drizzle(postgres), {
+      ...humanDecision,
+      evidenceUrl: "https://example.com/opportunity",
+    })).rejects.toThrow("dominio institucional");
+    await expect(recordOpportunityDiscoveryReview(drizzle(postgres), humanDecision)).resolves.toMatchObject({
+      sourceItemKey: item.key,
+      sourceKey: source.id,
+      decision: "needs_more_evidence",
+      alreadyRecorded: false,
+    });
+    await expect(recordOpportunityDiscoveryReview(drizzle(postgres), humanDecision)).resolves.toMatchObject({
+      alreadyRecorded: true,
+    });
+    const reviewedQueue = await listOpportunityDiscoveryReviews(drizzle(postgres));
+    expect(reviewedQueue.kind).toBe("ready");
+    if (reviewedQueue.kind !== "ready") throw new Error("La cola de revisión debe estar configurada.");
+    expect(reviewedQueue.reviews[0]?.humanReview).toMatchObject({
+      decision: "needs_more_evidence",
+      reviewedBy: "Andr3sYah",
+      matchesCurrentEvidence: true,
+    });
+    expect(nextOpportunityDiscoveryCandidates(reviewedQueue.reviews)).toEqual([]);
+
+    const refreshedItem = discoverySourceItem({
+      ...source,
+      evidenceText: `${source.evidenceText}\nActualizado: nueva evidencia de metadatos.`,
+      retrievedAt: dueAt.toISOString(),
+    });
+    expect(refreshedItem.key).toBe(item.key);
+    await store.enqueue([refreshedItem], dueAt);
+    await store.checkpointBeforeCall(item.key, dueAt);
+    await store.saveProposal(item.key, completeProposal(refreshedItem), true, dueAt);
+    const refreshedQueue = await listOpportunityDiscoveryReviews(drizzle(postgres));
+    expect(refreshedQueue.kind).toBe("ready");
+    if (refreshedQueue.kind !== "ready") throw new Error("La cola de revisión debe estar configurada.");
+    expect(refreshedQueue.reviews[0]?.humanReview?.matchesCurrentEvidence).toBe(false);
+    expect(nextOpportunityDiscoveryCandidates(refreshedQueue.reviews).map(({ sourceItemKey }) => sourceItemKey))
+      .toEqual([item.key]);
 
     const duplicateItem = {
       ...item,

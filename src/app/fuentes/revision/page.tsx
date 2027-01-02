@@ -212,6 +212,7 @@ export default async function Page() {
           {discoveryQueue.reviews.map((review) => (
             <li key={`${review.sourceKey}-${review.updatedAt.toISOString()}`} className="grid gap-2 py-4">
               <h3 className="text-xl font-semibold">{review.title}</h3>
+              <p className="font-mono text-xs">Clave de candidato: {review.sourceItemKey}</p>
               <p>
                 Estado: {review.status === "needs_review"
                   ? "requiere verificación humana"
@@ -234,6 +235,23 @@ export default async function Page() {
               </p>
               {review.errorCode ? <p>Código de diagnóstico: {review.errorCode}</p> : null}
               <p className="text-sm">{review.sourceExcerpt}</p>
+              {review.humanReview ? (
+                <section className="rounded-lg border border-[var(--line)] p-3 text-sm">
+                  <p>
+                    Decisión humana: {review.humanReview.matchesCurrentEvidence
+                      ? review.humanReview.decision === "verified_for_follow_up"
+                        ? "verificado para seguimiento manual; no publicado"
+                        : review.humanReview.decision === "not_an_opportunity"
+                          ? "descartado como oportunidad"
+                          : "en espera de evidencia adicional"
+                      : "la evidencia cambió desde esta decisión; se requiere una nueva revisión"}
+                  </p>
+                  <p>
+                    Revisado por {review.humanReview.reviewedBy} · {localDateTime(review.humanReview.checkedAt)}
+                  </p>
+                  <p>Evidencia revisada: {review.humanReview.evidenceUrl}</p>
+                </section>
+              ) : null}
               {review.proposal ? (
                 <dl className="grid gap-1 text-sm">
                   <div><dt className="inline font-semibold">Nombre propuesto: </dt><dd className="inline">{review.proposal.name ?? "No publicado en los metadatos"}</dd></div>
@@ -294,15 +312,16 @@ export default async function Page() {
         ))}
       </ul>
       <p className="mt-4 text-base">
-        Esta página no permite cerrar señales ni modificar el catálogo. Verifica los metadatos en el dataset original antes de proponer cualquier cambio.
-        {" "}Para registrar una decisión con el permiso de escritura del repositorio, usa el{" "}
+        Esta página no ofrece escritura pública ni modifica el catálogo. Verifica la evidencia oficial antes de decidir.
+        {" "}Las decisiones de candidatos se guardan en un historial auditable y no publican oportunidades. Para registrar una decisión
+        {" "}con el permiso de escritura del repositorio, usa el{" "}
         <a
           href="https://github.com/Andr3sPA/detector_subsidios/actions/workflows/source-sync.yml"
           className="font-semibold text-[var(--green)] underline underline-offset-4"
         >
           workflow restringido de revisión en GitHub Actions
         </a>
-        .
+        . Selecciona `opportunity_review`, copia la clave de 64 caracteres del candidato y registra una decisión con nota y URL HTTPS oficial revisada.
       </p>
     </SectionPage>
   );

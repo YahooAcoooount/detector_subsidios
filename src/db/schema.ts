@@ -423,6 +423,46 @@ export const opportunityDiscoveryItems = pgTable("opportunity_discovery_items", 
   `),
 ]);
 
+export const opportunityDiscoveryReviews = pgTable("opportunity_discovery_reviews", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  sourceItemKey: text("source_item_key")
+    .notNull()
+    .references(() => opportunityDiscoveryItems.sourceItemKey),
+  decision: text("decision").notNull(),
+  note: text("note").notNull(),
+  evidenceUrl: text("evidence_url").notNull(),
+  sourceExcerptSha256: text("source_excerpt_sha256").notNull(),
+  reviewedBy: text("reviewed_by").notNull(),
+  workflowRunId: text("workflow_run_id").notNull().unique(),
+  checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("opportunity_discovery_reviews_history_idx")
+    .on(table.sourceItemKey, table.checkedAt, table.id),
+  check("opportunity_discovery_reviews_decision", sql`
+    ${table.decision} in ('verified_for_follow_up', 'not_an_opportunity', 'needs_more_evidence')
+  `),
+  check("opportunity_discovery_reviews_note", sql`
+    length(trim(${table.note})) between 1 and 500 and ${table.note} !~ E'[\\r\\n]'
+  `),
+  check("opportunity_discovery_reviews_evidence_url", sql`
+    left(${table.evidenceUrl}, 8) = 'https://'
+    and length(${table.evidenceUrl}) <= 500
+    and length(split_part(${table.evidenceUrl}, '/', 3)) > 0
+    and position('@' in split_part(${table.evidenceUrl}, '/', 3)) = 0
+    and split_part(${table.evidenceUrl}, '/', 3) ~ '^(?:[A-Za-z0-9-]+\\.)*(?:gov\\.co|edu\\.co|coop)$'
+    and ${table.evidenceUrl} !~ E'[\\r\\n]'
+  `),
+  check("opportunity_discovery_reviews_excerpt_hash", sql`
+    ${table.sourceExcerptSha256} ~ '^[0-9a-f]{64}$'
+  `),
+  check("opportunity_discovery_reviews_reviewer", sql`
+    ${table.reviewedBy} ~ '^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?$'
+  `),
+  check("opportunity_discovery_reviews_run_id", sql`
+    ${table.workflowRunId} ~ '^[0-9]{1,20}$'
+  `),
+]);
+
 export const opportunityDiscoverySearchCache = pgTable("opportunity_discovery_search_cache", {
   searchKey: text("search_key").primaryKey(),
   etag: text("etag"),
