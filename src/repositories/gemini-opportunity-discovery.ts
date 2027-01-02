@@ -467,7 +467,25 @@ export function nextOpportunityDiscoveryCandidates(
 
 export async function listOpportunityDiscoveryReviews(
   db: SqlExecutor,
-): Promise<{ kind: "unconfigured" } | { kind: "ready"; reviews: OpportunityDiscoveryReview[] }> {
+  options: { page?: number; pageSize?: number } = {},
+): Promise<{
+  kind: "unconfigured";
+} | {
+  kind: "ready";
+  reviews: OpportunityDiscoveryReview[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}> {
+  const page = options.page ?? 1;
+  const pageSize = options.pageSize ?? 25;
+  if (!Number.isSafeInteger(page) || page < 1 || page > 1_000_000) {
+    throw new Error("El número de página de revisión no es válido.");
+  }
+  if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100) {
+    throw new Error("El tamaño de página de revisión no es válido.");
+  }
   const [relation] = resultRows(await db.execute(sql`
     select
       to_regclass('public.opportunity_discovery_items') as items_relation,
@@ -479,6 +497,16 @@ export async function listOpportunityDiscoveryReviews(
   ) {
     return { kind: "unconfigured" };
   }
+  const [countRow] = resultRows(await db.execute(sql`
+    select count(*)::text as total
+    from opportunity_discovery_items
+  `));
+  const total = Number(countRow?.total);
+  if (!Number.isSafeInteger(total) || total < 0) {
+    throw new Error("No se pudo contar la cola de revisión de oportunidades.");
+  }
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const currentPage = Math.min(page, totalPages);
   const rows = resultRows(await db.execute(sql`
     select item.source_item_key, item.source_key, item.source_url, item.title, item.license, item.source_excerpt,
       item.retrieved_at, item.source_kind, item.permission_status, item.status,
@@ -502,7 +530,8 @@ export async function listOpportunityDiscoveryReviews(
       item.is_complete desc,
       item.updated_at asc,
       item.id asc
-    limit 100
+    limit ${pageSize}
+    offset ${(currentPage - 1) * pageSize}
   `));
   const reviews = rows.map((row): OpportunityDiscoveryReview => {
     if (
@@ -571,7 +600,7 @@ export async function listOpportunityDiscoveryReviews(
       humanReview,
     };
   });
-  return { kind: "ready", reviews };
+  return { kind: "ready", reviews, page: currentPage, pageSize, total, totalPages };
 }
 
 export async function recordOpportunityDiscoveryReview(

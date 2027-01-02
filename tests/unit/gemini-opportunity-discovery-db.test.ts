@@ -199,6 +199,28 @@ it("atomically gates runs, checkpoints candidates, deduplicates, and keeps propo
     });
     expect(nextOpportunityDiscoveryCandidates(reviewedQueue.reviews)).toEqual([]);
 
+    await store.enqueue(
+      Array.from({ length: 100 }, (_, index) => discoverySourceItem({
+        ...source,
+        id: `queue-candidate-${index}`,
+        name: `Candidato ${index}`,
+        url: `https://www.datos.gov.co/d/queue-${index}`,
+        evidenceText: `Evidencia oficial del candidato ${index}.`,
+      })),
+      dueAt,
+    );
+    const firstPage = await listOpportunityDiscoveryReviews(drizzle(postgres), { page: 1 });
+    const secondPage = await listOpportunityDiscoveryReviews(drizzle(postgres), { page: 2 });
+    expect(firstPage).toMatchObject({ kind: "ready", page: 1, pageSize: 25, total: 101, totalPages: 5 });
+    expect(secondPage).toMatchObject({ kind: "ready", page: 2, pageSize: 25, total: 101, totalPages: 5 });
+    if (firstPage.kind !== "ready" || secondPage.kind !== "ready") {
+      throw new Error("La cola de revisión debe estar configurada.");
+    }
+    expect(firstPage.reviews).toHaveLength(25);
+    expect(secondPage.reviews).toHaveLength(25);
+    await expect(listOpportunityDiscoveryReviews(drizzle(postgres), { page: 0 }))
+      .rejects.toThrow("número de página");
+
     const refreshedItem = discoverySourceItem({
       ...source,
       evidenceText: `${source.evidenceText}\nActualizado: nueva evidencia de metadatos.`,
